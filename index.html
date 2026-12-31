@@ -207,7 +207,184 @@
   .kw-box { background: #1b1a20; border-left: 3px solid var(--accent-gold); padding: 7px 9px; border-radius: 4px; font-size: 0.8rem; }
   .kw-title { color: var(--accent-gold); font-weight: bold; margin-bottom: 2px; }
   .equip-btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+  /* === Ver.2 UI Updates === */
+  .main-grid {
+    grid-template-columns: 310px 1fr 340px !important;
+  }
+  @media (max-width: 1200px) {
+    .main-grid { grid-template-columns: 1fr !important; }
+  }
+
+  /* 7. 左側の装備スロットを大きく見やすく */
+  .slots-container {
+    gap: 12px !important;
+  }
+  .slot-box {
+    padding: 14px 14px !important;
+    border-left-width: 6px !important;
+    min-height: 76px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .slot-box:hover {
+    background: var(--bg-card-hover);
+  }
+  .slot-header {
+    font-size: 0.85rem !important;
+    margin-bottom: 6px !important;
+  }
+  .slot-trait-name {
+    font-size: 1.08rem !important;
+    line-height: 1.35;
+    margin-bottom: 3px;
+  }
+  .slot-trait-class {
+    font-size: 0.84rem !important;
+  }
+  .slot-empty {
+    font-size: 0.88rem !important;
+  }
+  .slot-remove {
+    font-size: 0.82rem !important;
+    padding: 4px 10px !important;
+  }
+
+  /* 2. 選択中のクラス説明文エリアを大きく・見やすく強調表示 */
+  .class-info-banner {
+    background: linear-gradient(135deg, #25221b 0%, #191820 100%) !important;
+    border: 1px solid #6e5a33 !important;
+    border-left: 5px solid var(--accent-gold) !important;
+    border-radius: 8px !important;
+    padding: 15px 18px !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    gap: 12px !important;
+  }
+  .class-banner-title {
+    font-size: 1.22rem !important;
+    color: var(--accent-gold) !important;
+    letter-spacing: 0.03em;
+  }
+  .class-desc {
+    font-size: 0.98rem !important;
+    color: #f0ede4 !important;
+    line-height: 1.65 !important;
+    margin-top: 6px !important;
+  }
+
+  /* 3. クリック可能なIndexTag＆色付きキーワード */
+  .index-tag {
+    cursor: pointer !important;
+    font-size: 0.82rem !important;
+    padding: 4px 11px !important;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .index-tag:hover {
+    background: #423824 !important;
+    border-color: var(--accent-gold) !important;
+    color: #fff !important;
+    transform: translateY(-1px);
+  }
+  .kw-clickable {
+    cursor: pointer;
+    text-decoration: underline dotted rgba(216, 179, 101, 0.55);
+    text-underline-offset: 3px;
+    border-radius: 3px;
+    padding: 0 2px;
+    transition: background 0.15s;
+  }
+  .kw-clickable:hover {
+    background: rgba(255, 255, 255, 0.12);
+    text-decoration: underline solid;
+  }
+
+  /* 1. PC表示時、特性欄を4x4マス（4列グリッド）で表示 */
+  @media (min-width: 1101px) {
+    .traits-list {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+    }
+  }
+  @media (max-width: 1100px) and (min-width: 641px) {
+    .traits-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+  }
+  @media (max-width: 640px) {
+    .traits-list {
+      grid-template-columns: 1fr !important;
+    }
+  }
+
+  /* 5. お気に入り「★」ボタン・フィルタースタイル */
+  .fav-btn {
+    background: transparent;
+    border: none;
+    color: #66635c;
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 4px;
+    transition: transform 0.12s, color 0.15s;
+  }
+  .fav-btn:hover {
+    color: #e5c07b;
+    transform: scale(1.15);
+  }
+  .fav-btn.active {
+    color: #ffd15c;
+    text-shadow: 0 0 6px rgba(255, 209, 92, 0.45);
+  }
+  .chip-fav.active {
+    background: #3d3116 !important;
+    border-color: #ffd15c !important;
+    color: #ffd15c !important;
+  }
+  .search-clear-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .search-clear-btn:hover {
+    color: var(--text-main);
+    border-color: #555;
+  }
+
+  /* === Ver.2.1 UI Updates === */
+  .collapsible-header {
+    cursor: pointer;
+    user-select: none;
+  }
+  .collapsible-header:hover .collapse-title-text {
+    color: #f3dfb3;
+  }
+  .collapse-arrow {
+    display: inline-block;
+    font-size: 0.72rem;
+    margin-right: 5px;
+    transition: transform 0.2s;
+  }
+  .collapsible-header.collapsed .collapse-arrow {
+    transform: rotate(-90deg);
+  }
+  .collapsible-body.collapsed {
+    display: none !important;
+  }
+  .chip-cross.active {
+    background: #1d3547 !important;
+    border-color: #6ab0e8 !important;
+    color: #9bd2ff !important;
+  }
 </style>
+
 </head>
 <body>
 
@@ -226,22 +403,21 @@
 
 <div class="main-grid">
   <section class="panel">
-    <div class="panel-title">
-      <span>装備スロット (計6枠)</span>
-      <button class="btn" style="padding:4px 9px;font-size:0.75rem;" onclick="clearCurrentSlots()">全解除</button>
+    <div class="panel-title collapsible-header" onclick="toggleSection('slotsContainer', this)">
+      <span class="collapse-title-text"><span class="collapse-arrow">▼</span>装備スロット (計6枠)</span>
+      <button class="btn" style="padding:4px 9px;font-size:0.75rem;" onclick="event.stopPropagation(); clearCurrentSlots()">全解除</button>
     </div>
-    <div class="slots-container" id="slotsContainer"></div>
+    <div class="slots-container collapsible-body" id="slotsContainer"></div>
 
-    <div class="panel-title" style="margin-top:6px;">
-      <span>発動中の効果まとめ</span>
+    <div class="panel-title collapsible-header" style="margin-top:6px;" onclick="toggleSection('activeSummary', this)">
+      <span class="collapse-title-text"><span class="collapse-arrow">▼</span>発動中の効果まとめ</span>
     </div>
-    <div class="active-summary" id="activeSummary"></div>
+    <div class="active-summary collapsible-body" id="activeSummary"></div>
   </section>
 
   <section class="panel">
     <div class="panel-title">
       <span>派閥・クラス一覧 (全24クラス)</span>
-      <button class="btn" style="padding:4px 9px;font-size:0.75rem;" id="allClassesToggle" onclick="toggleAllClassesSearch()">全クラス横断検索: OFF</button>
     </div>
 
     <div class="factions-grid" id="factionsGrid"></div>
@@ -249,26 +425,29 @@
 
     <div class="filter-bar">
       <div class="filter-row">
-        <input type="text" class="search-input" id="searchInput" placeholder="特性名・効果・キーワード検索..." oninput="renderTraits()">
+        <input type="text" class="search-input" id="searchInput" placeholder="特性名・効果・キーワード検索..." oninput="onSearchInputChanged()">
+        <button class="search-clear-btn" onclick="clearSearchInput()" title="検索をクリア">✕ クリア</button>
       </div>
       <div class="filter-row">
-        <span class="chip active" data-cat="ALL" onclick="setCatFilter('ALL', this)">全枠</span>
-        <span class="chip" data-cat="攻撃" onclick="setCatFilter('攻撃', this)">攻撃(赤)</span>
-        <span class="chip" data-cat="防御" onclick="setCatFilter('防御', this)">防御(青)</span>
-        <span class="chip" data-cat="ユーティリティ" onclick="setCatFilter('ユーティリティ', this)">ユーティリティ(緑)</span>
-        <span class="chip" data-cat="昇天" onclick="setCatFilter('昇天', this)">昇天(金)</span>
+        <span class="chip chip-cross" id="crossClassChip" onclick="toggleCrossClassFilter()">全クラスから検索: OFF</span>
+      </div>
+      <div class="filter-row">
+        <span class="chip" data-cat="攻撃" onclick="toggleCatFilter('攻撃', this)">攻撃(赤)</span>
+        <span class="chip" data-cat="防御" onclick="toggleCatFilter('防御', this)">防御(青)</span>
+        <span class="chip" data-cat="ユーティリティ" onclick="toggleCatFilter('ユーティリティ', this)">ユーティリティ(緑)</span>
+        <span class="chip" data-cat="昇天" onclick="toggleCatFilter('昇天', this)">昇天(金)</span>
       </div>
       <div class="filter-row" id="tagChipsRow">
-        <span class="chip active" data-tag="ALL" onclick="setTagFilter('ALL', this)">すべて</span>
-        <span class="chip" data-tag="バフ" onclick="setTagFilter('バフ', this)">ステータスバフ</span>
-        <span class="chip" data-tag="高火力" onclick="setTagFilter('高火力', this)">高倍率ダメージ</span>
-        <span class="chip" data-tag="追撃" onclick="setTagFilter('追撃', this)">追撃・連動</span>
-        <span class="chip" data-tag="パリィ" onclick="setTagFilter('パリィ', this)">パリィ・ガード</span>
-        <span class="chip" data-tag="回避" onclick="setTagFilter('回避', this)">回避</span>
-        <span class="chip" data-tag="物理" onclick="setTagFilter('物理', this)">物理・チャージ</span>
-        <span class="chip" data-tag="呪文" onclick="setTagFilter('呪文', this)">呪文・集中力</span>
-        <span class="chip" data-tag="状態異常" onclick="setTagFilter('状態異常', this)">状態異常・属性</span>
-        <span class="chip" data-tag="生存" onclick="setTagFilter('生存', this)">回復・バリア</span>
+        <span class="chip chip-fav" id="favFilterChip" onclick="toggleFavFilter()">★ お気に入りのみ</span>
+        <span class="chip" data-tag="バフ" onclick="toggleTagFilter('バフ', this)">ステータスバフ</span>
+        <span class="chip" data-tag="高火力" onclick="toggleTagFilter('高火力', this)">高倍率ダメージ</span>
+        <span class="chip" data-tag="追撃" onclick="toggleTagFilter('追撃', this)">追撃・連動</span>
+        <span class="chip" data-tag="パリィ" onclick="toggleTagFilter('パリィ', this)">パリィ・ガード</span>
+        <span class="chip" data-tag="回避" onclick="toggleTagFilter('回避', this)">回避</span>
+        <span class="chip" data-tag="物理" onclick="toggleTagFilter('物理', this)">物理・チャージ</span>
+        <span class="chip" data-tag="呪文" onclick="toggleTagFilter('呪文', this)">呪文・集中力</span>
+        <span class="chip" data-tag="状態異常" onclick="toggleTagFilter('状態異常', this)">状態異常・属性</span>
+        <span class="chip" data-tag="生存" onclick="toggleTagFilter('生存', this)">回復・バリア</span>
       </div>
     </div>
 
@@ -283,10 +462,10 @@
       <p style="font-size:0.82rem;color:var(--text-muted);">特性カードをタップすると、ここに詳細効果・キーワード解説・装備先スロットボタンが表示されます。</p>
     </div>
 
-    <div class="panel-title" style="margin-top:6px;">
-      <span>属性ダメージ & 高度なステータス効果</span>
+    <div class="panel-title collapsible-header collapsed" style="margin-top:6px;" onclick="toggleSection('elementalRefBox', this)">
+      <span class="collapse-title-text"><span class="collapse-arrow">▼</span>属性ダメージ & 高度なステータス効果</span>
     </div>
-    <div class="active-summary" id="elementalRefBox"></div>
+    <div class="active-summary collapsible-body collapsed" id="elementalRefBox"></div>
   </section>
 </div>
 
@@ -890,20 +1069,70 @@ function expandTags(str) {
   if (!str) return "";
   return String(str).replace(/\{([a-z0-9]+):([^}]+)\}/g, (_, code, txt) => {
     const col = COLOR_MAP[code] || "#d8b365";
-    return `<span style="color:${col}">${txt}</span>`;
+    const safeTxt = escapeHtml(txt);
+    return `<span class="kw-clickable" style="color:${col}" title="クリックで「${safeTxt}」を検索" onclick="event.stopPropagation(); searchByKeyword('${safeTxt}')">${safeTxt}</span>`;
   });
 }
 
 let classDataMap = {};
+let classInfoMap = {};
 let selectedClass = "クレリック";
-let allClassesMode = false;
+let crossClassSearch = false;
+let filterFavOnly = false;
 let filterCat = "ALL";
 let filterTag = "ALL";
 let inspectedTrait = null;
 let builds = [];
 let activeBuildIdx = 0;
+let favoriteTraits = new Set();
+
+function getTraitUid(t) {
+  return `${t.class_name}::${t.name}`;
+}
+
+function loadFavorites() {
+  try {
+    const raw = localStorage.getItem("nrftw_favorites_v1");
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) favoriteTraits = new Set(arr);
+    }
+  } catch (e) {}
+}
+
+function saveFavorites() {
+  try {
+    localStorage.setItem("nrftw_favorites_v1", JSON.stringify(Array.from(favoriteTraits)));
+  } catch (e) {}
+}
+
+function toggleFavorite(cName, tName) {
+  const uid = `${cName}::${tName}`;
+  if (favoriteTraits.has(uid)) {
+    favoriteTraits.delete(uid);
+  } else {
+    favoriteTraits.add(uid);
+  }
+  saveFavorites();
+  renderTraits();
+  if (inspectedTrait && inspectedTrait.class_name === cName && inspectedTrait.name === tName) {
+    inspectTrait(inspectedTrait, false);
+  }
+}
+
+function isFavorite(t) {
+  return favoriteTraits.has(getTraitUid(t));
+}
 
 function init() {
+  loadFavorites();
+
+  for (const f of FACTIONS) {
+    for (const c of f.classes) {
+      classInfoMap[c.name] = { ...c, faction: f.name };
+    }
+  }
+
   for (const clsObj of EMBEDDED_CLASSES) {
     classDataMap[clsObj.class_name] = clsObj.traits.map(t => {
       const expandedKw = {};
@@ -1036,7 +1265,6 @@ function renderSlots() {
 
 function equipToSpecificSlot(slotKey, trait) {
   const current = builds[activeBuildIdx];
-  // Remove if already equipped in another slot
   for (const s of SLOT_DEFS) {
     if (current.slots[s.key] && current.slots[s.key].name === trait.name && current.slots[s.key].class_name === trait.class_name) {
       current.slots[s.key] = null;
@@ -1107,8 +1335,112 @@ function renderActiveSummary() {
   `).join("");
 }
 
+function toggleSection(bodyId, headerEl) {
+  const body = document.getElementById(bodyId);
+  if (!body) return;
+  body.classList.toggle("collapsed");
+  if (headerEl) headerEl.classList.toggle("collapsed");
+}
+
+function isCrossClassActive() {
+  return crossClassSearch;
+}
+
+function updateCrossClassChipUI() {
+  const chip = document.getElementById("crossClassChip");
+  if (!chip) return;
+  chip.textContent = crossClassSearch ? "全クラスから検索: ON" : "全クラスから検索: OFF";
+  chip.classList.toggle("active", crossClassSearch);
+}
+
+function toggleCrossClassFilter() {
+  crossClassSearch = !crossClassSearch;
+  updateCrossClassChipUI();
+  renderFactions();
+  renderClassBanner();
+  renderTraits();
+}
+
+function selectClass(cName) {
+  document.getElementById("searchInput").value = "";
+  selectedClass = cName;
+  crossClassSearch = false;
+  updateCrossClassChipUI();
+  renderFactions();
+  renderClassBanner();
+  renderTraits();
+}
+
+function toggleFavFilter() {
+  document.getElementById("searchInput").value = "";
+  filterFavOnly = !filterFavOnly;
+  const chip = document.getElementById("favFilterChip");
+  if (chip) chip.classList.toggle("active", filterFavOnly);
+  renderTraits();
+}
+
+function toggleCatFilter(cat, el) {
+  document.getElementById("searchInput").value = "";
+  if (filterCat === cat) {
+    filterCat = "ALL";
+    document.querySelectorAll("[data-cat]").forEach(c => c.classList.remove("active"));
+  } else {
+    filterCat = cat;
+    document.querySelectorAll("[data-cat]").forEach(c => c.classList.remove("active"));
+    if (el) el.classList.add("active");
+  }
+  renderTraits();
+}
+
+function setCatFilterByName(cat) {
+  document.getElementById("searchInput").value = "";
+  const el = document.querySelector(`[data-cat="${cat}"]`);
+  filterCat = cat;
+  document.querySelectorAll("[data-cat]").forEach(c => c.classList.remove("active"));
+  if (el) el.classList.add("active");
+  renderTraits();
+  document.getElementById("factionsGrid").scrollIntoView({ behavior: "smooth" });
+}
+
+function toggleTagFilter(tag, el) {
+  document.getElementById("searchInput").value = "";
+  if (filterTag === tag) {
+    filterTag = "ALL";
+    document.querySelectorAll("[data-tag]").forEach(c => c.classList.remove("active"));
+  } else {
+    filterTag = tag;
+    document.querySelectorAll("[data-tag]").forEach(c => c.classList.remove("active"));
+    if (el) el.classList.add("active");
+  }
+  renderTraits();
+}
+
+function onSearchInputChanged() {
+  renderFactions();
+  renderClassBanner();
+  renderTraits();
+}
+
+function clearSearchInput() {
+  document.getElementById("searchInput").value = "";
+  renderFactions();
+  renderClassBanner();
+  renderTraits();
+}
+
+function searchByKeyword(word) {
+  const input = document.getElementById("searchInput");
+  input.value = word;
+  renderFactions();
+  renderClassBanner();
+  renderTraits();
+  const filterBar = document.querySelector(".filter-bar");
+  if (filterBar) filterBar.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
 function renderFactions() {
   const grid = document.getElementById("factionsGrid");
+  const cross = isCrossClassActive();
   grid.innerHTML = "";
   FACTIONS.forEach(f => {
     const col = document.createElement("div");
@@ -1116,7 +1448,7 @@ function renderFactions() {
     col.innerHTML = `<div class="faction-header">${escapeHtml(f.name)}</div>`;
     f.classes.forEach(c => {
       const btn = document.createElement("button");
-      btn.className = "class-btn" + (!allClassesMode && selectedClass === c.name ? " active" : "");
+      btn.className = "class-btn" + (!cross && selectedClass === c.name ? " active" : "");
       btn.textContent = c.name;
       btn.onclick = () => selectClass(c.name);
       col.appendChild(btn);
@@ -1125,67 +1457,31 @@ function renderFactions() {
   });
 }
 
-function selectClass(cName) {
-  selectedClass = cName;
-  allClassesMode = false;
-  document.getElementById("allClassesToggle").textContent = "全クラス横断検索: OFF";
-  document.getElementById("allClassesToggle").classList.remove("btn-primary");
-  renderFactions();
-  renderClassBanner();
-  renderTraits();
-}
-
-function toggleAllClassesSearch() {
-  allClassesMode = !allClassesMode;
-  const btn = document.getElementById("allClassesToggle");
-  btn.textContent = allClassesMode ? "全クラス横断検索: ON" : "全クラス横断検索: OFF";
-  btn.classList.toggle("btn-primary", allClassesMode);
-  renderFactions();
-  renderClassBanner();
-  renderTraits();
-}
-
 function renderClassBanner() {
   const banner = document.getElementById("classInfoBanner");
-  if (allClassesMode) {
-    banner.innerHTML = `<div><strong>全クラス横断モード</strong> <span class="class-desc">— 全24クラス・384特性から条件検索中</span></div>`;
+  const cross = isCrossClassActive();
+  if (cross) {
+    banner.innerHTML = `
+      <div>
+        <strong class="class-banner-title">全クラス横断検索モード</strong>
+        <div class="class-desc">全24クラス・384特性を対象に検索・絞り込み中です（クラス名をクリックすると個別表示に戻ります）。</div>
+      </div>
+    `;
     return;
   }
-  let found = null;
-  for (const f of FACTIONS) {
-    const c = f.classes.find(x => x.name === selectedClass);
-    if (c) { found = { ...c, faction: f.name }; break; }
-  }
+  const found = classInfoMap[selectedClass];
   if (!found) { banner.innerHTML = ""; return; }
-  const tagsHtml = found.tags.map(t => `<span class="index-tag">${escapeHtml(t)}</span>`).join("");
+  const tagsHtml = found.tags.map(t => `<span class="index-tag" title="クリックで「${escapeHtml(t)}」を検索" onclick="searchByKeyword('${escapeHtml(t)}')">${escapeHtml(t)}</span>`).join("");
   banner.innerHTML = `
-    <div>
-      <strong style="color:var(--accent-gold);font-size:0.95rem;">${escapeHtml(found.name)}</strong>
-      <span style="font-size:0.75rem;color:var(--text-muted);margin-left:6px;">(${escapeHtml(found.faction)})</span>
+    <div style="flex:1;min-width:220px;">
+      <div>
+        <strong class="class-banner-title">${escapeHtml(found.name)}</strong>
+        <span style="font-size:0.82rem;color:var(--text-muted);margin-left:8px;">(${escapeHtml(found.faction)})</span>
+      </div>
       <div class="class-desc">${escapeHtml(found.desc)}</div>
     </div>
     <div class="index-tags">${tagsHtml}</div>
   `;
-}
-
-function setCatFilter(cat, el) {
-  filterCat = cat;
-  document.querySelectorAll("[data-cat]").forEach(c => c.classList.remove("active"));
-  if (el) el.classList.add("active");
-  renderTraits();
-}
-
-function setCatFilterByName(cat) {
-  const el = document.querySelector(`[data-cat="${cat}"]`);
-  setCatFilter(cat, el);
-  document.getElementById("factionsGrid").scrollIntoView({ behavior: "smooth" });
-}
-
-function setTagFilter(tag, el) {
-  filterTag = tag;
-  document.querySelectorAll("[data-tag]").forEach(c => c.classList.remove("active"));
-  if (el) el.classList.add("active");
-  renderTraits();
 }
 
 function matchGenreTag(trait, tag) {
@@ -1208,19 +1504,21 @@ function matchGenreTag(trait, tag) {
 function renderTraits() {
   const list = document.getElementById("traitsList");
   const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const cross = isCrossClassActive();
 
   let pool = [];
-  if (allClassesMode) {
+  if (cross) {
     Object.values(classDataMap).forEach(arr => pool.push(...arr));
   } else {
     pool = classDataMap[selectedClass] || [];
   }
 
   const filtered = pool.filter(t => {
+    if (filterFavOnly && !isFavorite(t)) return false;
     if (filterCat !== "ALL" && t.category !== filterCat) return false;
     if (!matchGenreTag(t, filterTag)) return false;
     if (q) {
-      const hay = (t.name + " " + t.class_name + " " + t.effect + " " + JSON.stringify(t.keywords || {})).replace(/<[^>]*>/g, "").toLowerCase();
+      const hay = (t.name + " " + t.effect + " " + JSON.stringify(t.keywords || {})).replace(/<[^>]*>/g, "").toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -1229,27 +1527,40 @@ function renderTraits() {
   const currentSlots = Object.values(builds[activeBuildIdx].slots).filter(Boolean);
   list.innerHTML = "";
 
+  if (filtered.length === 0) {
+    list.innerHTML = `<div style="grid-column:1/-1;padding:20px;text-align:center;color:var(--text-muted);font-size:0.88rem;">該当する特性がありません。</div>`;
+    return;
+  }
+
   filtered.forEach(t => {
     const isEquipped = currentSlots.some(eq => eq.name === t.name && eq.class_name === t.class_name);
     const isInspected = inspectedTrait && inspectedTrait.name === t.name && inspectedTrait.class_name === t.class_name;
+    const fav = isFavorite(t);
     const catCls = t.category === "攻撃" ? "tc-atk" : t.category === "防御" ? "tc-def" : t.category === "ユーティリティ" ? "tc-uti" : "tc-asc";
     const badgeCls = t.category === "攻撃" ? "badge-atk" : t.category === "防御" ? "badge-def" : t.category === "ユーティリティ" ? "badge-uti" : "badge-asc";
+
+    const rightMeta = cross
+      ? `${escapeHtml(t.class_name)}${t.cost ? " / " + t.cost + " Pt" : ""}`
+      : (t.cost ? t.cost + " Pt" : "");
 
     const card = document.createElement("div");
     card.className = `trait-card ${catCls}` + (isEquipped ? " equipped" : "") + (isInspected ? " inspected" : "");
     card.innerHTML = `
       <div class="tc-top">
         <span class="${badgeCls}">${escapeHtml(t.category)} / Tier ${t.tier}</span>
-        <span style="color:var(--text-muted);">${allClassesMode ? escapeHtml(t.class_name) : (t.cost ? t.cost + " G" : "")}</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <span style="color:var(--text-muted);">${rightMeta}</span>
+          <button class="fav-btn ${fav ? "active" : ""}" title="${fav ? "お気に入り解除" : "お気に入り登録"}" onclick="event.stopPropagation(); toggleFavorite('${escapeHtml(t.class_name)}', '${escapeHtml(t.name)}')">${fav ? "★" : "☆"}</button>
+        </div>
       </div>
-      <div class="tc-name">${escapeHtml(t.name)} ${isEquipped ? "✓" : ""}</div>
+      <div class="tc-name">${escapeHtml(t.name)}</div>
       <div class="tc-effect">${t.effect}</div>
       <div class="tc-actions">
         <button class="btn ${isEquipped ? "btn-danger" : "btn-primary"}" style="padding:4px 10px;font-size:0.75rem;" onclick="event.stopPropagation(); equipTraitById('${escapeHtml(t.class_name)}', '${escapeHtml(t.name)}')">
           ${isEquipped ? "装備解除" : "装備する"}
         </button>
         <button class="btn" style="padding:4px 10px;font-size:0.75rem;" onclick="event.stopPropagation(); inspectTraitById('${escapeHtml(t.class_name)}', '${escapeHtml(t.name)}', true)">
-          詳細・枠指定
+          詳細表示
         </button>
       </div>
     `;
@@ -1278,6 +1589,7 @@ function inspectTrait(trait, scroll) {
   const box = document.getElementById("inspectorBox");
   const kws = trait.keywords || {};
   const kwKeys = Object.keys(kws);
+  const fav = isFavorite(trait);
 
   let kwHtml = kwKeys.length > 0
     ? kwKeys.map(k => `<div class="kw-box"><div class="kw-title">${escapeHtml(k)}</div><div>${kws[k]}</div></div>`).join("")
@@ -1293,11 +1605,14 @@ function inspectTrait(trait, scroll) {
   }).join("");
 
   box.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong style="font-size:1.05rem;color:var(--accent-gold);">${escapeHtml(trait.name)}</strong>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="fav-btn ${fav ? "active" : ""}" style="font-size:1.3rem;" title="${fav ? "お気に入り解除" : "お気に入り登録"}" onclick="toggleFavorite('${escapeHtml(trait.class_name)}', '${escapeHtml(trait.name)}')">${fav ? "★" : "☆"}</button>
+        <strong style="font-size:1.05rem;color:var(--accent-gold);">${escapeHtml(trait.name)}</strong>
+      </div>
       <span style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(trait.class_name)} / Tier ${trait.tier}</span>
     </div>
-    <div style="font-size:0.78rem;color:#aaa;">枠種別: ${escapeHtml(trait.category)} ${trait.cost ? `/ コスト: ${trait.cost}` : ""}</div>
+    <div style="font-size:0.78rem;color:#aaa;">枠種別: ${escapeHtml(trait.category)} ${trait.cost ? `/ 必要ポイント: ${trait.cost} Pt` : ""}</div>
     <div style="font-size:0.86rem;line-height:1.6;padding:6px 0;border-top:1px solid #2a2a34;border-bottom:1px solid #2a2a34;">
       ${trait.effect}
     </div>
