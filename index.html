@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>NRFTW Build Simulator</title>
+<style>
+  :root {
+    --bg-dark: #0e0e11;
+    --bg-panel: #17171c;
+    --bg-card: #1f1f26;
+    --bg-card-hover: #282832;
+    --border-color: #32323e;
+    --text-main: #e4e1d8;
+    --text-muted: #969288;
+    --accent-gold: #d8b365;
+    --slot-atk: #c9564b;
+    --slot-def: #4f88c6;
+    --slot-uti: #5ca672;
+    --slot-asc: #d8b365;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 40px;
+  }
+  header {
+    background: linear-gradient(180deg, #1c1b22 0%, #121216 100%);
+    border-bottom: 1px solid var(--border-color);
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title-area h1 { font-size: 1.05rem; color: var(--accent-gold); letter-spacing: 0.04em; }
+  .title-area p { font-size: 0.72rem; color: #82c985; }
+  .data-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .btn {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    padding: 7px 11px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #3a2f1d; border-color: var(--accent-gold); color: #f3dfb3; font-weight: bold; }
+  .btn-danger { border-color: #7a3535; color: #e08080; }
+
+  .build-tabs-bar {
+    background: #131318;
+    border-bottom: 1px solid var(--border-color);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .build-tab {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .build-tab.active {
+    background: #2a251c;
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+    font-weight: bold;
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 310px 1fr 340px;
+    gap: 12px;
+    padding: 12px 14px;
+    flex: 1;
+    max-width: 1680px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 1100px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel-title {
+    font-size: 0.9rem;
+    font-weight: bold;
+    color: var(--accent-gold);
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .slots-container { display: flex; flex-direction: column; gap: 8px; }
+  .slot-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-left-width: 4px;
+    border-radius: 6px;
+    padding: 9px 10px;
+    cursor: pointer;
+  }
+  .slot-atk { border-left-color: var(--slot-atk); }
+  .slot-def { border-left-color: var(--slot-def); }
+  .slot-uti { border-left-color: var(--slot-uti); }
+  .slot-asc { border-left-color: var(--slot-asc); }
+
+  .slot-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; margin-bottom: 3px; }
+  .badge-atk { color: #eb7a70; font-weight: bold; }
+  .badge-def { color: #7cb3ed; font-weight: bold; }
+  .badge-uti { color: #82c985; font-weight: bold; }
+  .badge-asc { color: #e5c07b; font-weight: bold; }
+
+  .slot-trait-name { font-size: 0.92rem; font-weight: bold; }
+  .slot-trait-class { font-size: 0.74rem; color: var(--text-muted); }
+  .slot-empty { font-size: 0.8rem; color: var(--text-muted); font-style: italic; }
+  .slot-remove { background: #2b1d1d; border: 1px solid #5c2b2b; border-radius: 4px; color: #ff8888; font-size: 0.78rem; cursor: pointer; padding: 2px 8px; }
+
+  .active-summary { display: flex; flex-direction: column; gap: 8px; max-height: 45vh; overflow-y: auto; }
+  .summary-item { background: #141418; border: 1px solid #282832; border-radius: 6px; padding: 8px; font-size: 0.82rem; }
+  .summary-item-title { font-weight: bold; margin-bottom: 3px; }
+
+  .factions-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  @media (max-width: 768px) {
+    .factions-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  .faction-col { background: #141419; border: 1px solid #2a2a35; border-radius: 6px; padding: 5px; display: flex; flex-direction: column; gap: 4px; }
+  .faction-header { font-size: 0.72rem; font-weight: bold; text-align: center; padding: 4px 2px; border-radius: 4px; background: #23222b; color: #e4e1d8; border-bottom: 2px solid #555; }
+  .f-life .faction-header { border-bottom-color: #9e3b3b; }
+  .f-hunter .faction-header { border-bottom-color: #8c7b3b; }
+  .f-guard .faction-header { border-bottom-color: #3b7a57; }
+  .f-scuttle .faction-header { border-bottom-color: #4f7b8c; }
+  .f-hand .faction-header { border-bottom-color: #8c3b4f; }
+  .f-silent .faction-header { border-bottom-color: #5b6e8c; }
+
+  .class-btn {
+    background: var(--bg-card);
+    border: 1px solid transparent;
+    color: var(--text-main);
+    padding: 7px 3px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    text-align: center;
+  }
+  .class-btn.active { background: #332a1a; border-color: var(--accent-gold); color: var(--accent-gold); font-weight: bold; }
+
+  .class-info-banner { background: #1b1a21; border: 1px solid #353240; border-radius: 6px; padding: 9px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .class-desc { font-size: 0.82rem; color: #ccc8be; }
+  .index-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .index-tag { background: #2a261e; border: 1px solid #6e5a33; color: var(--accent-gold); font-size: 0.74rem; padding: 2px 8px; border-radius: 12px; }
+
+  .filter-bar { display: flex; flex-direction: column; gap: 8px; background: #131317; padding: 9px; border-radius: 6px; border: 1px solid #292933; }
+  .filter-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .search-input { flex: 1; min-width: 180px; background: #0d0d10; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 10px; border-radius: 6px; font-size: 0.88rem; }
+  .chip { background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted); padding: 5px 10px; border-radius: 14px; font-size: 0.76rem; cursor: pointer; }
+  .chip.active { background: #332a1a; border-color: var(--accent-gold); color: var(--accent-gold); font-weight: bold; }
+
+  .traits-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; max-height: 62vh; overflow-y: auto; padding-right: 2px; }
+  @media (max-width: 768px) {
+    .traits-list { max-height: none; overflow-y: visible; }
+  }
+  .trait-card { background: var(--bg-card); border: 1px solid var(--border-color); border-top-width: 3px; border-radius: 6px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+  .trait-card.inspected { border-color: #7a7360; background: #25252e; }
+  .trait-card.equipped { outline: 1px solid var(--accent-gold); background: #26231c; }
+  .tc-atk { border-top-color: var(--slot-atk); }
+  .tc-def { border-top-color: var(--slot-def); }
+  .tc-uti { border-top-color: var(--slot-uti); }
+  .tc-asc { border-top-color: var(--slot-asc); }
+
+  .tc-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; }
+  .tc-name { font-size: 0.94rem; font-weight: bold; }
+  .tc-effect { font-size: 0.82rem; color: #d6d3ca; }
+  .tc-actions { display: flex; gap: 6px; margin-top: 4px; }
+
+  .detail-box { background: #131317; border: 1px solid #2d2d38; border-radius: 6px; padding: 11px; display: flex; flex-direction: column; gap: 8px; }
+  .kw-box { background: #1b1a20; border-left: 3px solid var(--accent-gold); padding: 7px 9px; border-radius: 4px; font-size: 0.8rem; }
+  .kw-title { color: var(--accent-gold); font-weight: bold; margin-bottom: 2px; }
+  .equip-btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <h1>NO REST FOR THE WICKED — BUILD SIMULATOR</h1>
+    <p id="dataStatus">全24クラス・384特性 内蔵済み（オフライン動作対応）</p>
+  </div>
+  <div class="data-controls">
+    <button class="btn" onclick="exportBuildText()">ビルド共有コピー</button>
+    <button class="btn" onclick="importBuildText()">ビルド読込</button>
+  </div>
+</header>
+
+<div class="build-tabs-bar" id="buildTabsBar"></div>
+
+<div class="main-grid">
+  <section class="panel">
+    <div class="panel-title">
+      <span>装備スロット (計6枠)</span>
+      <button class="btn" style="padding:4px 9px;font-size:0.75rem;" onclick="clearCurrentSlots()">全解除</button>
+    </div>
+    <div class="slots-container" id="slotsContainer"></div>
+
+    <div class="panel-title" style="margin-top:6px;">
+      <span>発動中の効果まとめ</span>
+    </div>
+    <div class="active-summary" id="activeSummary"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">
+      <span>派閥・クラス一覧 (全24クラス)</span>
+      <button class="btn" style="padding:4px 9px;font-size:0.75rem;" id="allClassesToggle" onclick="toggleAllClassesSearch()">全クラス横断検索: OFF</button>
+    </div>
+
+    <div class="factions-grid" id="factionsGrid"></div>
+    <div class="class-info-banner" id="classInfoBanner"></div>
+
+    <div class="filter-bar">
+      <div class="filter-row">
+        <input type="text" class="search-input" id="searchInput" placeholder="特性名・効果・キーワード検索..." oninput="renderTraits()">
+      </div>
+      <div class="filter-row">
+        <span class="chip active" data-cat="ALL" onclick="setCatFilter('ALL', this)">全枠</span>
+        <span class="chip" data-cat="攻撃" onclick="setCatFilter('攻撃', this)">攻撃(赤)</span>
+        <span class="chip" data-cat="防御" onclick="setCatFilter('防御', this)">防御(青)</span>
+        <span class="chip" data-cat="ユーティリティ" onclick="setCatFilter('ユーティリティ', this)">ユーティリティ(緑)</span>
+        <span class="chip" data-cat="昇天" onclick="setCatFilter('昇天', this)">昇天(金)</span>
+      </div>
+      <div class="filter-row" id="tagChipsRow">
+        <span class="chip active" data-tag="ALL" onclick="setTagFilter('ALL', this)">すべて</span>
+        <span class="chip" data-tag="バフ" onclick="setTagFilter('バフ', this)">ステータスバフ</span>
+        <span class="chip" data-tag="高火力" onclick="setTagFilter('高火力', this)">高倍率ダメージ</span>
+        <span class="chip" data-tag="追撃" onclick="setTagFilter('追撃', this)">追撃・連動</span>
+        <span class="chip" data-tag="パリィ" onclick="setTagFilter('パリィ', this)">パリィ・ガード</span>
+        <span class="chip" data-tag="回避" onclick="setTagFilter('回避', this)">回避</span>
+        <span class="chip" data-tag="物理" onclick="setTagFilter('物理', this)">物理・チャージ</span>
+        <span class="chip" data-tag="呪文" onclick="setTagFilter('呪文', this)">呪文・集中力</span>
+        <span class="chip" data-tag="状態異常" onclick="setTagFilter('状態異常', this)">状態異常・属性</span>
+        <span class="chip" data-tag="生存" onclick="setTagFilter('生存', this)">回復・バリア</span>
+      </div>
+    </div>
+
+    <div class="traits-list" id="traitsList"></div>
+  </section>
+
+  <section class="panel" id="inspectorPanel">
+    <div class="panel-title">
+      <span>特性詳細 & 用語解説</span>
+    </div>
+    <div class="detail-box" id="inspectorBox">
+      <p style="font-size:0.82rem;color:var(--text-muted);">特性カードをタップすると、ここに詳細効果・キーワード解説・装備先スロットボタンが表示されます。</p>
+    </div>
+
+    <div class="panel-title" style="margin-top:6px;">
+      <span>属性ダメージ & 高度なステータス効果</span>
+    </div>
+    <div class="active-summary" id="elementalRefBox"></div>
+  </section>
+</div>
+
+<script>
+const EMBEDDED_CLASSES = [
+
+  {
+    "class_name": "クレリック",
+    "traits": [
+      {"tier": 1, "name": "供物", "category": "攻撃", "cost": 150, "effect": "基本攻撃で{g:聖域}を1スタック獲得。チャージ攻撃では2スタック獲得。", "keywords": {"聖域": "呪文が5スタック以上を消費すると範囲を生成し、中にいる自分と味方が5秒かけて最大集中力の20%分 (10スタックで50%) を体力として回復する。回復量は回復効率で増加する。最大10スタック。"}},
+      {"tier": 1, "name": "鐘の音", "category": "防御", "cost": 250, "effect": "{r:回復効率}が15%増加する。", "keywords": {}},
+      {"tier": 1, "name": "計算された打撃", "category": "攻撃", "cost": 350, "effect": "呪文で、自身と{g:付近}の味方に{g:癒し}を2付与する。", "keywords": {"癒し": "2秒ごとに、最大体力の5%を回復する。最大9スタック。", "付近": "半径6ユニットの範囲。"}},
+      {"tier": 1, "name": "オーバーフロー", "category": "ユーティリティ", "cost": 400, "effect": "過剰回復分が{r:最大HP}の{r:10%}を上限に{gr:バリア}に変換される。", "keywords": {}},
+      {"tier": 2, "name": "戦歌", "category": "攻撃", "cost": 500, "effect": "チャージ攻撃で自身と{g:付近}の味方に{g:熱情}を付与。", "keywords": {"熱情": "10秒間、スタミナ回復量が30%増加する。", "付近": "半径6ユニットの範囲。"}},
+      {"tier": 2, "name": "守護の詩句", "category": "防御", "cost": 600, "effect": "攻撃をガードすると自身と{g:付近}の味方に{g:連祷}を1スタック付与。パリィでは2スタック付与。", "keywords": {"連祷": "体力が50%を下回ると連祷をすべて消費し、1スタックごとに最大HPの6%分のバリアを獲得する。最大5スタック。", "付近": "半径6ユニットの範囲。"}},
+      {"tier": 2, "name": "ウェルスプリング", "category": "ユーティリティ", "cost": 700, "effect": "回復を受けると、過剰回復分を含む回復量の{y:10%}に相当する{y:集中力}を回復する。", "keywords": {}},
+      {"tier": 2, "name": "献納", "category": "攻撃", "cost": 700, "effect": "{y:集中力}を25消費するごとに、{g:聖域}を1スタック獲得する。", "keywords": {"聖域": "呪文が5スタック以上を消費すると範囲を生成し、中にいる自分と味方が5秒かけて最大集中力の20%分 (10スタックで50%) を体力として回復する。回復量は回復効率で増加する。最大10スタック。"}},
+      {"tier": 3, "name": "リフレイン", "category": "防御", "cost": 800, "effect": "パーフェクト回避で自身と{g:付近}の味方に{g:連祷}を2スタック付与。", "keywords": {"連祷": "体力が50%を下回ると連祷をすべて消費し、1スタックごとに最大HPの6%分のバリアを獲得する。最大5スタック。", "付近": "半径6ユニットの範囲。"}},
+      {"tier": 3, "name": "開かれた手", "category": "ユーティリティ", "cost": 800, "effect": "{y:集中力}を50消費するごとに、自身と{g:付近}の味方に{g:明晰}を付与。", "keywords": {"明晰": "次のルーンの集中力コストを25%軽減する。", "付近": "半径6ユニットの範囲。"}},
+      {"tier": 3, "name": "焚きつけ", "category": "攻撃", "cost": 900, "effect": "{y:集中力}を25消費するごとに、{g:義の炎}を1スタック獲得する。", "keywords": {"義の炎": "1秒ごとに、周囲の敵に武器ダメージの50%に相当する炎熱ダメージを与える。"}},
+      {"tier": 3, "name": "踏みとどまれ", "category": "防御", "cost": 1000, "effect": "パーフェクト回避で自身と{g:付近}の味方に{g:バスティオン}を付与。", "keywords": {"バスティオン": "8秒間、被ダメージを20%軽減する。", "付近": "半径6ユニットの範囲。"}},
+      {"tier": 4, "name": "火の試練", "category": "防御", "cost": 1200, "effect": "攻撃をガードすると{g:義の炎}を1スタック獲得。パリィでは3スタック獲得。", "keywords": {"義の炎": "1秒ごとに、周囲の敵に武器ダメージの50%に相当する炎熱ダメージを与える。"}},
+      {"tier": 4, "name": "生ける祠", "category": "昇天", "cost": 1500, "effect": "{g:聖域}が追従するようになり、5秒かけて{y:最大集中力}の{y:25%}分を{r:体力}として回復する。10スタック以上なら60%。", "keywords": {}},
+      {"tier": 4, "name": "破門", "category": "昇天", "cost": 1500, "effect": "{g:聖光の炎}が常に纏うオーラになり、ダメージが25%増加する。持続時間が1スタックにつき2秒延長される。", "keywords": {}},
+      {"tier": 4, "name": "イージスチャント", "category": "昇天", "cost": 1500, "effect": "{g:連祷}による{gr:バリア}は1スタックにつき{r:最大HP}の{r:9%}になる。スタックが最大のとき、ガードで攻撃を受け止めると全スタックを消費する。{g:連祷}を消費すると、{gr:バリア}を{g:周囲}の味方にも付与する。", "keywords": {"付近": "半径6ユニットの範囲。"}}
+    ]
+  },
+  {
+    "class_name": "クルセイダー",
+    "traits": [
+      {"tier": 1, "name": "回路遮断器", "category": "攻撃", "cost": 150, "effect": "敵の動作を中断させると1の{g:雷エンチャントストライク}、よろめかせると2を獲得する。", "keywords": {"雷エンチャントストライク": "次のヒットは雷エンチャントを得て、ダメージが20%増加し、雷属性のビルドアップが75%増加する。最大3スタック。"}},
+      {"tier": 1, "name": "意志を砕け", "category": "防御", "cost": 250, "effect": "敵をよろめかせるか転倒させると、その敵に{g:衰弱}を付与する。", "keywords": {"衰弱": "衰弱状態の敵の与ダメージが10秒間15%減少"}},
+      {"tier": 1, "name": "悔悟者の息吹", "category": "ユーティリティ", "cost": 350, "effect": "敵をよろめかせると、{grn:最大スタミナ}の{grn:50%}が回復する。最大スタミナを超えることもできる。", "keywords": {}},
+      {"tier": 1, "name": "神の導き", "category": "攻撃", "cost": 400, "effect": "魔法攻撃の命中により、対象の近くに{g:アークチャージ}を1つ生成する。", "keywords": {"アークチャージ": "取得すると、次の攻撃の命中がクリティカルヒットになる。最大5スタック。"}},
+      {"tier": 2, "name": "嵐エンチャント", "category": "ユーティリティ", "cost": 500, "effect": "{y:雷エンチャント}を得る。", "keywords": {}},
+      {"tier": 2, "name": "殉教者の応答", "category": "防御", "cost": 550, "effect": "攻撃を受けるか攻撃を防御すると、受けたダメージに応じて{y:1~25}の{y:集中力}が回復する。", "keywords": {}},
+      {"tier": 2, "name": "審判", "category": "ユーティリティ", "cost": 600, "effect": "敵をよろめかせると、その敵に{g:脆弱}を付与する。", "keywords": {"脆弱": "8秒間、対象があらゆる攻撃から受けるダメージが15%増加"}},
+      {"tier": 2, "name": "聖別された大地", "category": "攻撃", "cost": 700, "effect": "敵を{y:感電}させると、その足元に3秒間{g:落雷の地}を生成する。", "keywords": {"落雷の地": "内部にいる敵に毎秒75%の雷ダメージを与える。継続ダメージとしてカウントされる。新しく生成すると、既にある有効なものの持続時間が延長される。"}},
+      {"tier": 3, "name": "神の持久力", "category": "ユーティリティ", "cost": 800, "effect": "装備重量3につき最大スタミナを1獲得する。", "keywords": {}},
+      {"tier": 3, "name": "聖地", "category": "攻撃", "cost": 900, "effect": "敵をよろめかせると、6秒間{g:落雷の地}を生成する。", "keywords": {"落雷の地": "内部にいる敵に毎秒75%の雷ダメージを与える。継続ダメージとしてカウントされる。新しく生成すると、既にある有効なものの持続時間が延長される。"}},
+      {"tier": 3, "name": "邪を浄めよ", "category": "ユーティリティ", "cost": 1000, "effect": "poiseダメージが20%増加する。敵をよろめかせると、2秒間{g:落雷の地}を生成する。", "keywords": {"落雷の地": "内部にいる敵に毎秒75%の雷ダメージを与える。継続ダメージとしてカウントされる。新しく生成すると、既にある有効なものの持続時間が延長される。"}},
+      {"tier": 3, "name": "嵐の告げ使い", "category": "攻撃", "cost": 1100, "effect": "敵をよろめかせると、その周囲に{g:アークチャージ}を3つ生成する。", "keywords": {"アークチャージ": "取得すると、次の攻撃の命中がクリティカルヒットになる。最大5スタック。"}},
+      {"tier": 4, "name": "嵐鍛えの鎧", "category": "防御", "cost": 1200, "effect": "すべての防具スロットに同一素材の防具を装備している間、敵の動作を中断させると、2秒間{g:落雷の地}を生成する。", "keywords": {"落雷の地": "内部にいる敵に毎秒75%の雷ダメージを与える。継続ダメージとしてカウントされる。新しく生成すると、既にある有効なものの持続時間が延長される。"}},
+      {"tier": 4, "name": "戦いの賛歌", "category": "昇天", "cost": 1200, "effect": "{g:落雷の地}の持続が2秒延長され、内部の味方に1人につき10秒に1回{g:明晰}を付与する。", "keywords": {"明晰": "次のルーンの集中力コストを25%軽減する。"}},
+      {"tier": 4, "name": "天罰の大地", "category": "昇天", "cost": 1500, "effect": "{g:落雷の地}は範囲が拡大し、内部の敵に毎秒{y:150%の雷ダメージ}を与えるが、持続時間は半分になる。", "keywords": {}},
+      {"tier": 4, "name": "生ける雷", "category": "昇天", "cost": 1500, "effect": "{g:アークチャージ}を取得すると、{g:生ける雷}を1つ得る。{y:雷ダメージ}がスタックごとに{y:5%}増加し、各スタックは4秒ごとに{g:付近}の敵に45%の雷ダメージを与える。最大5スタック。", "keywords": {"付近": "半径6ユニットの範囲。"}}
+    ]
+  },
+  {
+    "class_name": "モンク",
+    "traits": [
+      {"tier": 1, "name": "拳の道", "category": "攻撃", "cost": null, "effect": "攻撃がヒットするたびに{g:コンボ}を2獲得する。", "keywords": {"コンボ": "最大スタックで、次の攻撃のヒットが剛掌を放ち、目の前の円錐範囲に125%ダメージを与える。攻撃を受けると3スタック減少する。最大6スタック。"}},
+      {"tier": 1, "name": "二度目の呼吸", "category": "防御", "cost": null, "effect": "パーフェクト回避とパリィで{grn:スタミナ}を20回復する。", "keywords": {}},
+      {"tier": 1, "name": "ワン・ツー", "category": "攻撃", "cost": 350, "effect": "基本攻撃の連携を決めきると、次のスキルのダメージが50%増加する。", "keywords": {}},
+      {"tier": 1, "name": "崩れぬ型", "category": "ユーティリティ", "cost": 400, "effect": "戦闘中、攻撃がヒットするたびに、{r:最大体力}の{r:2%}に相当する{gr:バリア}を得る。上限は10%。", "keywords": {}},
+      {"tier": 2, "name": "逆流", "category": "防御", "cost": 500, "effect": "パーフェクト回避後の3秒間、攻撃のヒットで{g:コンボ}を2追加で獲得する。", "keywords": {"コンボ": "最大スタックで、次の攻撃のヒットが剛掌を放ち、目の前の円錐範囲に125%ダメージを与える。攻撃を受けると3スタック減少する。最大6スタック。"}},
+      {"tier": 2, "name": "ケイデンス", "category": "攻撃", "cost": 600, "effect": "攻撃を命中させるたびに、{g:ケイデンス}を1獲得する。", "keywords": {"ケイデンス": "次のスキルのスタミナコストがスタックごとに25%減少する。スキルのヒットで全スタックを消費する。最大4スタック。"}},
+      {"tier": 2, "name": "奔流", "category": "ユーティリティ", "cost": 700, "effect": "呪文の使用後、続く2回の攻撃の攻撃速度が20%増加する。", "keywords": {}},
+      {"tier": 2, "name": "開掌", "category": "防御", "cost": 800, "effect": "パリィで{g:ケイデンス}を4獲得する。", "keywords": {"ケイデンス": "次のスキルのスタミナコストがスタックごとに25%減少する。スキルのヒットで全スタックを消費する。最大4スタック。"}},
+      {"tier": 3, "name": "風を歩く者", "category": "ユーティリティ", "cost": 900, "effect": "重量が60未満の間、攻撃を命中させるたびに{g:ケイデンス}を1獲得する。", "keywords": {"ケイデンス": "次のスキルのスタミナコストがスタックごとに25%減少する。スキルのヒットで全スタックを消費する。最大4スタック。"}},
+      {"tier": 3, "name": "型の達人", "category": "攻撃", "cost": 1000, "effect": "攻撃、スキル、呪文がヒットするたびに{g:コンボ}を2獲得する。攻撃を受けると、{g:コンボ}はすべて失われる。", "keywords": {"コンボ": "最大スタックで、次の攻撃のヒットが剛掌を放ち、目の前の円錐範囲に125%ダメージを与える。攻撃を受けると3スタック減少する。最大6スタック。"}},
+      {"tier": 3, "name": "静水", "category": "防御", "cost": 1100, "effect": "パリィで{g:コンボ}を6獲得する。", "keywords": {"コンボ": "最大スタックで、次の攻撃のヒットが剛掌を放ち、目の前の円錐範囲に125%ダメージを与える。攻撃を受けると3スタック減少する。最大6スタック。"}},
+      {"tier": 3, "name": "途切れぬ連鎖", "category": "ユーティリティ", "cost": 1150, "effect": "戦闘中、スキルと呪文がヒットするたびにダメージが3%ずつ上昇し、最大15%に達する。攻撃を受けるとこのボーナスはリセットされる。", "keywords": {}},
+      {"tier": 4, "name": "虎の拳", "category": "昇天", "cost": 1500, "effect": "スキルのうち{g:ケイデンス}を4消費するものはクリティカルヒットとなり、クリティカルダメージが100%増加する。", "keywords": {}},
+      {"tier": 4, "name": "雷の拳", "category": "昇天", "cost": 1500, "effect": "{g:剛掌}の使用後、次のスキルのヒットが再び{g:剛掌}を放ち、命中した敵に60%のダメージを与える。", "keywords": {}},
+      {"tier": 4, "name": "怒りの手", "category": "昇天", "cost": 1500, "effect": "連続で放つ{g:剛掌}のダメージは1回ごとに40%ずつ増加し、3回連続で最大120%になる。攻撃を受けると、ボーナスはリセットされる。", "keywords": {}},
+      {"tier": 4, "name": "元素の手", "category": "昇天", "cost": 1500, "effect": "{g:コンボ}による{g:剛掌}は、攻撃のヒットの代わりにスキルのヒットで発動する。{g:剛掌}1回ごとに次の属性のエンチャントを得て、エレメンタルダメージが6%ずつ増加する(最大24%)。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "パラディン",
+    "traits": [
+      {"tier": 1, "name": "火種の儀式", "category": "攻撃", "cost": null, "effect": "ルーン攻撃で集中力を50消費するごとに{g:炎熱エンチャントストライク}を1獲得。", "keywords": {"炎熱エンチャントストライク": "次の攻撃は炎熱エンチャントを得て、ダメージが20%増加し、燃焼のビルドアップが75%増加する。最大3スタック。"}},
+      {"tier": 1, "name": "鍛錬の打撃", "category": "防御", "cost": 250, "effect": "攻撃を受けると{g:信念}を1獲得する。チャージ攻撃の予備動作中は2獲得する。", "keywords": {"信念": "スタックごとにチャージ攻撃ダメージとパーフェクトチャージ攻撃のタイミングが5%増加する。回避を行うと、パーフェクト回避を除く全スタックを失う。戦闘が終わってから10秒後に全スタックを失う。最大5スタック。"}},
+      {"tier": 1, "name": "鍛造の打撃", "category": "攻撃", "cost": 350, "effect": "チャージ攻撃を当てると{g:信念}を1獲得。パーフェクトチャージ攻撃なら2獲得する。", "keywords": {"信念": "スタックごとにチャージ攻撃ダメージとパーフェクトチャージ攻撃のタイミングが5%増加する。回避を行うと、パーフェクト回避を除く全スタックを失う。戦闘が終わってから10秒後に全スタックを失う。最大5スタック。"}},
+      {"tier": 1, "name": "残り火の守護", "category": "ユーティリティ", "cost": 400, "effect": "敵を{o:燃焼}させると{g:バスティオン}を得る。", "keywords": {"バスティオン": "8秒間、被ダメージを20%軽減する。"}},
+      {"tier": 2, "name": "カウンターウェイト", "category": "防御", "cost": 500, "effect": "チャージ攻撃の最中に攻撃を受けると、そのチャージ攻撃のダメージが25%増加し、体勢を崩す力が50%増加する。", "keywords": {}},
+      {"tier": 2, "name": "焔を煽る", "category": "攻撃", "cost": null, "effect": "基本攻撃のヒット3回ごとに{g:義の炎}を獲得する。チャージ攻撃のヒットの場合は3回分としてカウントされる。", "keywords": {"義の炎": "1秒ごとに、周囲の敵に武器ダメージの50%に相当する炎熱ダメージを与える。"}},
+      {"tier": 2, "name": "火種の慈悲", "category": "防御", "cost": 700, "effect": "敵を{o:燃焼}させると{g:癒し}を1獲得する。", "keywords": {"癒し": "2秒ごとに、最大体力の5%を回復する。最大9スタック。"}},
+      {"tier": 2, "name": "火種の誓い", "category": "ユーティリティ", "cost": null, "effect": "武器に{o:炎熱エンチャント}を付与。", "keywords": {}},
+      {"tier": 3, "name": "熱狂の拍子", "category": "ユーティリティ", "cost": 800, "effect": "パーフェクトチャージ攻撃とパーフェクト回避が{g:テンポ}を付与する。", "keywords": {"テンポ": "次のチャージ攻撃の予備動作時間が20%短縮される。"}},
+      {"tier": 3, "name": "白熱", "category": "攻撃", "cost": 800, "effect": "パーフェクトチャージ攻撃を当てると{g:義の炎}を2獲得する。{g:義の炎}は、直近3秒間に自分がガードした、または攻撃を受けた敵に対してダメージが12.5%増加する。", "keywords": {"義の炎": "1秒ごとに、周囲の敵に武器ダメージの50%に相当する炎熱ダメージを与える。"}},
+      {"tier": 3, "name": "残光", "category": "防御", "cost": 900, "effect": "{r:最大体力}の20%分を回復するたびに、{g:義の炎}を1獲得する。", "keywords": {"義の炎": "1秒ごとに、周囲の敵に武器ダメージの50%に相当する炎熱ダメージを与える。"}},
+      {"tier": 3, "name": "熱狂の恩寵", "category": "防御", "cost": 1000, "effect": "パーフェクト回避と攻撃のガードが{g:信念}を2付与する。回避で失う{g:信念}は2のみとなる。", "keywords": {"信念": "スタックごとにチャージ攻撃ダメージとパーフェクトチャージ攻撃のタイミングが5%増加する。回避を行うと、パーフェクト回避を除く全スタックを失う。戦闘が終わってから10秒後に全スタックを失う。最大5スタック。"}},
+      {"tier": 4, "name": "常しえの輝き", "category": "昇天", "cost": null, "effect": "{g:義の炎}は3スタックでのみ発動する。6ユニット先まで届き、100%ダメージを与えて、範囲内の自分と味方に{g:癒し}を付与する。", "keywords": {"癒し": "2秒ごとに、最大体力の5%を回復する。最大9スタック。"}},
+      {"tier": 4, "name": "鍛冶の烙印", "category": "昇天", "cost": 1500, "effect": "{g:義の炎}は自動的に発動しなくなる。スタックは10秒間持続し、新たにスタックを得ると更新される。ルーン攻撃で全スタックを一度に解き放ち、スタックの数に応じてダメージが増加する。", "keywords": {}},
+      {"tier": 4, "name": "恩寵への昇華", "category": "昇天", "cost": 1500, "effect": "{g:信念}が最大の間、パーフェクトチャージ攻撃の猶予時間が25%ではなく50%延長され、パーフェクトチャージ攻撃が{g:明晰}を付与する。", "keywords": {"明晰": "次のルーンの集中力コストを25%軽減する。"}},
+      {"tier": 4, "name": "ハンマーフォール", "category": "昇天", "cost": 1500, "effect": "{g:信念}が最大の間、パーフェクトチャージ攻撃のヒットが全ての{g:信念}を消費して衝撃波を発生させ、着弾点の周囲の敵に150%の物理ダメージを与える。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "アーチャー",
+    "traits": [
+      {"tier": 1, "name": "絆", "category": "攻撃", "cost": null, "effect": "基本攻撃の命中時に{g:絆}を1スタック、チャージ攻撃の命中時に2スタック獲得。", "keywords": {"絆": "8スタックで絆がフレッチーを呼び出す。フレッチーはターゲットに2回急降下し、1回ごとに武器ダメージの75%を与える。"}},
+      {"tier": 1, "name": "俊足", "category": "防御", "cost": 250, "effect": "遠距離攻撃のヒットで{g:クイック}を得る。", "keywords": {"クイック": "移動速度が20%上昇。"}},
+      {"tier": 1, "name": "跳弾", "category": "ユーティリティ", "cost": 300, "effect": "投射物が{g:付近}の敵に1回跳弾する。", "keywords": {"付近": "半径6ユニットの範囲。"}},
+      {"tier": 1, "name": "執拗な狩り", "category": "攻撃", "cost": 400, "effect": "遠距離攻撃のヒット5回ごとに{g:熱情}を得る。", "keywords": {"熱情": "10秒間、スタミナ回復量が30%増加する。"}},
+      {"tier": 2, "name": "軽やかな歩み", "category": "防御", "cost": 500, "effect": "遠距離攻撃のヒット後、次の回避が{g:クイックステップ}になる。", "keywords": {}},
+      {"tier": 2, "name": "フェザーショット", "category": "攻撃", "cost": 600, "effect": "遠距離攻撃のヒット3回ごとに対象へ羽を放ち、60%ダメージを与える。パーフェクトチャージ攻撃のヒットは3回分にカウントされる。", "keywords": {}},
+      {"tier": 2, "name": "鷲の目", "category": "ユーティリティ", "cost": 700, "effect": "戦闘中でも{g:付近}に敵がいない間、パーフェクトチャージ攻撃の猶予時間が50%延長される。パーフェクトチャージ攻撃は常にダメージが10%増加する。", "keywords": {"付近": "半径6ユニットの範囲。"}},
+      {"tier": 2, "name": "平常心", "category": "防御", "cost": 800, "effect": "戦闘中は毎秒1つの{g:レイザー}を獲得する。被弾、攻撃をブロック、または戦闘離脱で{g:レイザー}がすべて失われる。", "keywords": {"レイザー": "スタック1つにつきクリティカル率が1%上昇。最大20スタック。一定時間新たなスタックを獲得しないと、スタックは急速に減少する。"}},
+      {"tier": 3, "name": "早撃ち", "category": "攻撃", "cost": 900, "effect": "パーフェクトチャージ攻撃を連続で命中させると、命中ごとにクリティカル率が15%上昇(最大45%)。", "keywords": {}},
+      {"tier": 3, "name": "魂の絆", "category": "ユーティリティ", "cost": 950, "effect": "{y:集中力}を50消費するたびに{g:絆}を4つ獲得する。", "keywords": {"絆": "8スタックで絆がフレッチーを呼び出す。フレッチーはターゲットに2回急降下し、1回ごとに武器ダメージの75%を与える。"}},
+      {"tier": 3, "name": "無傷", "category": "防御", "cost": 1000, "effect": "戦闘中に被弾や攻撃のブロックを5秒間行わなかった場合、ダメージ耐性が10%上昇する。10秒経過すると、代わりに{g:バスティオン}を得る。被弾、または攻撃のブロックで耐性と{g:バスティオン}が解ける。", "keywords": {"バスティオン": "8秒間、被ダメージを20%軽減する。"}},
+      {"tier": 3, "name": "レイザーの雨", "category": "攻撃", "cost": 1100, "effect": "遠距離攻撃のヒットで{g:レイザー}を2つ獲得する。呪文のヒットは{g:レイザー}をすべて消費し、対象に羽の雨を降らせる。消費したスタック4つごとに50%ダメージを与える。", "keywords": {"レイザー": "スタック1つにつきクリティカル率が1%上昇。最大20スタック。一定時間新たなスタックを獲得しないと、スタックは急速に減少する。"}},
+      {"tier": 4, "name": "距離維持", "category": "防御", "cost": 1200, "effect": "遠距離攻撃のヒットで{g:絆}を2つ得る。{g:付近}に敵がいない間、遠距離呪文のヒットとエイム攻撃のヒットで8つを得る。", "keywords": {"絆": "8スタックで絆がフレッチーを呼び出す。フレッチーはターゲットに2回急降下し、1回ごとに武器ダメージの75%を与える。", "付近": "半径6ユニットの範囲。"}},
+      {"tier": 4, "name": "フレッチーの強打", "category": "昇天", "cost": 1500, "effect": "{g:フレッチー}は2回の急降下ではなく対象を1回攻撃し、75%ダメージを与えて{g:ポケット爆弾}を1つ取り付ける。{g:ポケット爆弾}は爆発し、周囲の敵に225%の基礎爆弾ダメージと中程度の体勢を崩す力を与える。", "keywords": {}},
+      {"tier": 4, "name": "フレッチーの強化", "category": "昇天", "cost": 1500, "effect": "{g:フレッチー}は急降下する代わりにあなたを強化する:8秒間、チャージ攻撃の引き絞り速度が30%上昇し、クリティカル率が15%上昇。", "keywords": {"テンポ": "次のチャージ攻撃の予備動作時間が20%短縮される。"}},
+      {"tier": 4, "name": "フレッチーの救援", "category": "昇天", "cost": 1500, "effect": "{g:フレッチー}の攻撃が50%速くなる。2分に1度、HPが低い状態になると{r:最大HP}の20%が回復し、20秒間{g:バスティオン}を得る。{g:絆}の呼びかけ1回ごとにこのクールダウンが10秒短縮される。", "keywords": {"バスティオン": "8秒間、被ダメージを20%軽減する。"}}
+    ]
+  },
+  {
+    "class_name": "バーバリアン",
+    "traits": [
+      {"tier": 1, "name": "剛腕", "category": "攻撃", "cost": 150, "effect": "攻撃のヒットで{g:原始の強打}を1獲得する。両手武器の場合は2を獲得する。", "keywords": {"原始の強打": "最大スタックで、次の攻撃のヒットが対象にあなたの武器の古の写しを解き放ち、3ユニット以内の敵に200%の物理ダメージと強力な体勢を崩す力を与える。最大8スタック。"}},
+      {"tier": 1, "name": "剛力", "category": "ユーティリティ", "cost": 250, "effect": "攻撃のスタミナ消費が15%低下する。", "keywords": {}},
+      {"tier": 1, "name": "痛くも痒くもない", "category": "防御", "cost": 400, "effect": "攻撃を受けると、{g:獰猛}を1獲得する。", "keywords": {"獰猛": "効果時間6秒、最大3スタック。スタック1つにつき物理ダメージが8%上昇。3スタックで攻撃が中断不能になる。攻撃成功時に効果時間がリセットされる。"}},
+      {"tier": 1, "name": "追い打ち", "category": "攻撃", "cost": 500, "effect": "敵をよろめかせた後、次の攻撃のダメージが50%増加する。", "keywords": {}},
+      {"tier": 2, "name": "遺恨", "category": "防御", "cost": 600, "effect": "{r:最大体力}の1%を失うたびに、{grn:最大スタミナ}の2%を回復する。", "keywords": {}},
+      {"tier": 2, "name": "真っ向勝負", "category": "防御", "cost": 700, "effect": "攻撃中に攻撃を受けると、{g:獰猛}を2獲得する。", "keywords": {"獰猛": "効果時間6秒、最大3スタック。スタック1つにつき物理ダメージが8%上昇。3スタックで攻撃が中断不能になる。攻撃成功時に効果時間がリセットされる。"}},
+      {"tier": 2, "name": "痛みこそ糧", "category": "ユーティリティ", "cost": 700, "effect": "失っている{r:最大HP}{r:10%}につき、ダメージが{grn:3%}増加する。", "keywords": {}},
+      {"tier": 2, "name": "厚い皮", "category": "ユーティリティ", "cost": 800, "effect": "{r:最大体力}が5%増加する。{g:獰猛}が最大の間は、{r:最大体力}がさらに15%増加する。", "keywords": {"獰猛": "効果時間6秒、最大3スタック。スタック1つにつき物理ダメージが8%上昇。3スタックで攻撃が中断不能になる。攻撃成功時に効果時間がリセットされる。"}},
+      {"tier": 3, "name": "獰猛な一撃", "category": "攻撃", "cost": 800, "effect": "攻撃を受けた後8秒間、攻撃のヒットで{g:獰猛}を1獲得する。", "keywords": {"獰猛": "効果時間6秒、最大3スタック。スタック1つにつき物理ダメージが8%上昇。3スタックで攻撃が中断不能になる。攻撃成功時に効果時間がリセットされる。"}},
+      {"tier": 3, "name": "重ね掛け", "category": "ユーティリティ", "cost": 1000, "effect": "よろめいた敵への攻撃のヒットで{g:獰猛}を3獲得する。", "keywords": {"獰猛": "効果時間6秒、最大3スタック。スタック1つにつき物理ダメージが8%上昇。3スタックで攻撃が中断不能になる。攻撃成功時に効果時間がリセットされる。"}},
+      {"tier": 3, "name": "血まみれ", "category": "防御", "cost": 1200, "effect": "{r:体力}が70%未満の間、攻撃のヒットで{g:獰猛}を1獲得する。", "keywords": {"獰猛": "効果時間6秒、最大3スタック。スタック1つにつき物理ダメージが8%上昇。3スタックで攻撃が中断不能になる。攻撃成功時に効果時間がリセットされる。"}},
+      {"tier": 3, "name": "古の憤怒", "category": "攻撃", "cost": 1200, "effect": "敵の行動を中断すると、威力の弱い{g:原始の強打}が降り注ぎ、武器ダメージの{grn:50%}を与える。敵をよろめかせると、完全な{g:原始の強打}が降り注ぐ。", "keywords": {"原始の強打": "最大スタックで、次の攻撃のヒットが対象にあなたの武器の古の写しを解き放ち、3ユニット以内の敵に200%の物理ダメージと強力な体勢を崩す力を与える。最大8スタック。"}},
+      {"tier": 4, "name": "血の抗争", "category": "昇天", "cost": 1500, "effect": "{g:獰猛}の上限が3増加し、持続時間が10秒になる。ただしダメージ耐性はスタックごとに{r:2%}ずつ低下する。パーフェクト回避で{g:獰猛}を1獲得する。", "keywords": {}},
+      {"tier": 4, "name": "悠久の重み", "category": "昇天", "cost": 1500, "effect": "装備している防具の重量{grn:30}につき、{g:原始の強打}の武器ダメージが{grn:25%}増加する(最大{grn:350%})。", "keywords": {}},
+      {"tier": 4, "name": "内なる魔", "category": "昇天", "cost": 1500, "effect": "{g:獰猛}が最大になると、10秒間、物理ダメージと{r:出血ダメージ}が25%増加し、ダメージ耐性が20%増加する。回避すると早期に終了する。終了すると{g:獰猛}をすべて失う。", "keywords": {}},
+      {"tier": 4, "name": "アースシェイカー", "category": "昇天", "cost": 1500, "effect": "{g:原始の強打}を放った後、次の3回の攻撃のヒットは{g:脆弱}を付与し、ダメージが25%増加する。すべてのヒットを使い切るまで{g:原始の強打}は得られない。", "keywords": {}}
+    ]
+  },
+
+  {
+    "class_name": "バーサーカー",
+    "traits": [
+      {"tier": 1, "name": "手負いの獣", "category": "攻撃", "cost": 150, "effect": "攻撃を受けて得る{r:回復可能な体力}が30%増加する。体勢防御が10増加する。", "keywords": {"回復可能なHP": "敵にダメージを与えることで回復する。最大体力の50%まで保持できる。"}},
+      {"tier": 1, "name": "限界点", "category": "防御", "cost": 250, "effect": "{r:最大体力}の{r:20%}を失うごとに、{g:レイジ}を1獲得する。", "keywords": {"レイジ": "スタックごとに、攻撃の命中で最大体力の2%に相当する回復可能な体力を得る。両手武器なら4%。6秒間持続し、攻撃の命中で更新される。最大3スタック。"}},
+      {"tier": 1, "name": "諸刃の斧", "category": "ユーティリティ", "cost": 350, "effect": "物理ダメージが15%増加するが、受ける物理ダメージも{r:10%}増加する。", "keywords": {}},
+      {"tier": 1, "name": "妙技", "category": "攻撃", "cost": 400, "effect": "敵からダメージを受けてから3秒以内に、その敵に次の攻撃をヒットさせると{g:レイジ}を1獲得する。", "keywords": {"レイジ": "スタックごとに、攻撃の命中で最大体力の2%に相当する回復可能な体力を得る。両手武器なら4%。6秒間持続し、攻撃の命中で更新される。最大3スタック。"}},
+      {"tier": 2, "name": "不屈", "category": "防御", "cost": 500, "effect": "攻撃を受けて得る{r:回復可能な体力}が30%増加する。", "keywords": {"回復可能なHP": "敵にダメージを与えることで回復する。最大体力の50%まで保持できる。"}},
+      {"tier": 2, "name": "開いた傷", "category": "ユーティリティ", "cost": null, "effect": "{r:最大体力}を{r:10%}失うごとに、{y:集中力}を7回復する。", "keywords": {}},
+      {"tier": 2, "name": "食って掛かる", "category": "防御", "cost": 700, "effect": "攻撃中に攻撃を受けると、{g:レイジ}を2獲得する。", "keywords": {"レイジ": "スタックごとに、攻撃の命中で最大体力の2%に相当する回復可能な体力を得る。両手武器なら4%。6秒間持続し、攻撃の命中で更新される。最大3スタック。"}},
+      {"tier": 2, "name": "闘争への飢え", "category": "攻撃", "cost": 700, "effect": "呪文の使用で、5秒間{g:吸血}を得る。", "keywords": {"吸血": "吸血が10%増加する。"}},
+      {"tier": 3, "name": "紅の渇き", "category": "防御", "cost": 800, "effect": "{r:吸血}が15%以上の間、攻撃を受けて得る{r:回復可能な体力}が60%増加する。", "keywords": {"回復可能なHP": "敵にダメージを与えることで回復する。最大体力の50%まで保持できる。"}},
+      {"tier": 3, "name": "怒髪天", "category": "ユーティリティ", "cost": 800, "effect": "攻撃を受けると、{g:レイジ}を1獲得する。", "keywords": {"レイジ": "スタックごとに、攻撃の命中で最大体力の2%に相当する回復可能な体力を得る。両手武器なら4%。6秒間持続し、攻撃の命中で更新される。最大3スタック。"}},
+      {"tier": 3, "name": "バーサーカーの取引", "category": "ユーティリティ", "cost": 900, "effect": "{gr:過負荷}の状態になる場合、その代わりに{grn:最大スタミナ}の50%を回復する。ただし{r:最大体力}の{r:20%}を失う。この効果は10秒に1回まで発動する。", "keywords": {}},
+      {"tier": 3, "name": "抗う者の決意", "category": "攻撃", "cost": 1000, "effect": "{r:体力}を失ってから3秒間、次の攻撃の命中によるダメージが、失った{r:最大体力}に応じて1%~20%増加し、{g:レイジ}を1獲得する。ダメージ耐性が{r:5%}低下する。", "keywords": {"レイジ": "スタックごとに、攻撃の命中で最大体力の2%に相当する回復可能な体力を得る。両手武器なら4%。6秒間持続し、攻撃の命中で更新される。最大3スタック。"}},
+      {"tier": 4, "name": "血の儀式", "category": "防御", "cost": 1200, "effect": "呪文の使用で、自分は6秒間{r:出血}する。{r:出血}中は、物理ダメージと{r:出血ダメージ}が15%増加する。自分が受けた{r:出血ダメージ}は{r:回復可能な体力}になる。", "keywords": {"回復可能なHP": "敵にダメージを与えることで回復する。最大体力の50%まで保持できる。"}},
+      {"tier": 4, "name": "血の激怒", "category": "昇天", "cost": 1500, "effect": "{g:レイジ}のスタック1つにつき、ダメージが6%増加し、{grn:スタミナ消費}が5%低下する。{r:回復可能な体力}の回復が2倍の速さになる。", "keywords": {}},
+      {"tier": 4, "name": "怪物", "category": "昇天", "cost": 1500, "effect": "{r:最大体力}を5%失うごとに、ダメージが3%、ダメージ耐性が2%増加する。最大10回まで。{r:回復可能な体力}を回復できるのは、呪文の命中のみ。", "keywords": {}},
+      {"tier": 4, "name": "血の炉", "category": "昇天", "cost": 1500, "effect": "呪文により、{g:レイジ}のスタック1つが{r:最大体力}の5%分の{gr:バリア}となり、6秒間維持される。6秒後、その{gr:バリア}が爆発し、命中した敵に{g:レイジ}のスタック1つにつき80%の物理ダメージを与える。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "マローダー",
+    "traits": [
+      {"tier": 1, "name": "氷河の突進", "category": "攻撃", "cost": 150, "effect": "攻撃のヒットを3回ごとに、{g:冬の牙}を1獲得する。", "keywords": {"氷エンチャントストライク": "次のヒットは氷エンチャントを得て、ダメージが20%増加し、凍結のビルドアップが50%増加する。最大3スタック。"}},
+      {"tier": 1, "name": "霧氷の肌", "category": "防御", "cost": null, "effect": "攻撃を受ける、または攻撃をガードすると、{g:熱情}を得る。", "keywords": {"熱情": "10秒間、スタミナ回復量が30%増加する。"}},
+      {"tier": 1, "name": "氷霜の儀", "category": "ユーティリティ", "cost": 350, "effect": "呪文を使用すると、{g:フロストプレート}を3獲得する。", "keywords": {"フロストプレート": "スタック1つにつき、氷ダメージが3%、ダメージ耐性が5%増加する。攻撃を受けると全スタックが消える。最大6スタック。"}},
+      {"tier": 1, "name": "霧氷の殻", "category": "防御", "cost": 400, "effect": "敵を{b:凍結}させると、{gr:バリア}を張る。{r:最大体力}の10%相当。", "keywords": {}},
+      {"tier": 2, "name": "王", "category": "ユーティリティ", "cost": 500, "effect": "{b:氷エンチャント}を得る。", "keywords": {}},
+      {"tier": 2, "name": "冬の王", "category": "攻撃", "cost": 600, "effect": "敵を{b:破砕}させると、その周囲に{g:アイシャード}を3つ生成する。", "keywords": {"破砕": "凍結している敵に対する物理ヒットが凍結を解き、追加ダメージを与える。", "アイシャード": "最初に踏み抜いた敵に基本氷ダメージの150%を与える。自分が踏み抜くと消費され、集中力を8回復する。30秒間持続。同時に最大5つ。"}},
+      {"tier": 2, "name": "凍てつく防塁", "category": "防御", "cost": 800, "effect": "パーフェクト回避、および攻撃のガードで、{g:フロストプレート}を2獲得する。", "keywords": {"フロストプレート": "スタック1つにつき、氷ダメージが3%、ダメージ耐性が5%増加する。攻撃を受けると全スタックが消える。最大6スタック。"}},
+      {"tier": 2, "name": "冷血", "category": "攻撃", "cost": 800, "effect": "敵を{b:破砕}させると、{g:冬の牙}を3獲得する。", "keywords": {"氷エンチャントストライク": "次のヒットは氷エンチャントを得て、ダメージが20%増加し、凍結のビルドアップが50%増加する。最大3スタック。", "破砕": "凍結している敵に対する物理ヒットが凍結を解き、追加ダメージを与える。"}},
+      {"tier": 3, "name": "霧氷の冠", "category": "防御", "cost": 900, "effect": "戦闘中、すべての装備スロットの防具を同じ素材で揃えている間、2秒ごとに{g:フロストプレート}を1獲得する。", "keywords": {"フロストプレート": "スタック1つにつき、氷ダメージが3%、ダメージ耐性が5%増加する。攻撃を受けると全スタックが消える。最大6スタック。"}},
+      {"tier": 3, "name": "氷鍛え", "category": "攻撃", "cost": 1000, "effect": "チャージ攻撃は{g:冬の牙}を消費せず、常に{g:冬の牙}のボーナスを得る。", "keywords": {"氷エンチャントストライク": "次のヒットは氷エンチャントを得て、ダメージが20%増加し、凍結のビルドアップが50%増加する。最大3スタック。"}},
+      {"tier": 3, "name": "冬の狼", "category": "攻撃", "cost": 1050, "effect": "武器に元素の付与がない間、物理のヒットで{g:冬の牙}を1獲得する。", "keywords": {"氷エンチャントストライク": "次のヒットは氷エンチャントを得て、ダメージが20%増加し、凍結のビルドアップが50%増加する。最大3スタック。"}},
+      {"tier": 3, "name": "雪崩", "category": "攻撃", "cost": 1100, "effect": "敵を{b:破砕}させると、その周囲の敵に{b:ベース氷ダメージの200%}を与える。", "keywords": {"破砕": "凍結している敵に対する物理ヒットが凍結を解き、追加ダメージを与える。"}},
+      {"tier": 4, "name": "氷縛りの進撃", "category": "防御", "cost": 1200, "effect": "被弾すると{g:獰猛}を2獲得する。自身の{g:獰猛}は物理ダメージの代わりに{b:氷ダメージ}を与える。", "keywords": {"獰猛": "氷ダメージがスタック1つにつき7%増加する。スタック3で体勢値防御が10増加する。6秒間持続し、攻撃のヒットで更新される。スタック上限は3。"}},
+      {"tier": 4, "name": "脱ぎ捨てし冬", "category": "昇天", "cost": 1500, "effect": "{g:フロストプレート}を失うと、自身の周囲に{g:アイシャード}を3つ生成する。失ったスタック1つにつき、周囲の敵に{b:ベース氷ダメージの50%}を与える。", "keywords": {"アイシャード": "最初に踏み抜いた敵に基本氷ダメージの150%を与える。自分が踏み抜くと消費され、集中力を8回復する。30秒間持続。同時に最大5つ。"}},
+      {"tier": 4, "name": "氷河の心臓", "category": "昇天", "cost": 1500, "effect": "敵を{b:破砕}させると、{gr:バリア}を張る。{g:フロストプレート}1スタックごとに{r:最大体力}の2%相当で、上限は20%。", "keywords": {}},
+      {"tier": 4, "name": "冬の外套", "category": "昇天", "cost": 1500, "effect": "{b:氷ダメージ}が、{g:フロストプレート}1スタックにつき追加で4%増加する。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "ドラグーン",
+    "traits": [
+      {"tier": 1, "name": "槍の間合い", "category": "攻撃", "cost": 150, "effect": "{t:6}メートル以上離れた位置からヒットしたルーン攻撃で{g2:槍の間合い}を獲得。", "keywords": {"槍の間合い": "攻撃が延長され、遠距離攻撃として扱われる。{r2:ガード、パリィ、または被弾すると失われる。}"}},
+      {"tier": 1, "name": "風の歩み", "category": "防御", "cost": 250, "effect": "パーフェクト回避で{g2:気流}を{t:3}獲得。", "keywords": {"気流": "{t:1}スタックにつき回避のスタミナコストが{t:5%}減少する（最大{t:6}スタック）。{r2:スタックを獲得してから6秒後にすべてのスタックが失われる。}"}},
+      {"tier": 1, "name": "雷幕", "category": "ユーティリティ", "cost": 350, "effect": "戦闘外で{g2:槍の間合い}を獲得。{g2:槍の間合い}中は{y2:雷エンチャント}も得られる。", "keywords": {"槍の間合い": "攻撃が延長され、遠距離攻撃として扱われる。{r2:ガード、パリィ、または被弾すると失われる。}"}},
+      {"tier": 1, "name": "風断", "category": "防御", "cost": 400, "effect": "遠距離攻撃で{g2:気流}を{t:1}獲得。{g2:気流}が{t:6}に達すると{g2:イージスストライク}を獲得。", "keywords": {"気流": "{t:1}スタックにつき回避のスタミナコストが{t:5%}減少する（最大{t:6}スタック）。{r2:スタックを獲得してから6秒後にすべてのスタックが失われる。}", "イージスストライク": "次の武器ヒットが確定でクリティカルヒットになり、ノックダウンを付与する。"}},
+      {"tier": 2, "name": "嵐生まれ", "category": "攻撃", "cost": 500, "effect": "狙い撃ちの命中により{g2:ストームランス}が{t:2}本生成される。狙い撃ちで敵を倒すと、上限までの{g2:ストームランス}が生成される。", "keywords": {"ストームランス": "{t:10}秒間持続する。次のルーン攻撃または狙い撃ちのヒットで、すべての{g2:ストームランス}が対象を貫く。同時に最大{t:2}本。"}},
+      {"tier": 2, "name": "安全な着地", "category": "防御", "cost": 600, "effect": "回避の受付時間{gr2:+25%}。パーフェクト回避で{g2:槍の間合い}を獲得。", "keywords": {"槍の間合い": "攻撃が延長され、遠距離攻撃として扱われる。{r2:ガード、パリィ、または被弾すると失われる。}"}},
+      {"tier": 2, "name": "追い風", "category": "ユーティリティ", "cost": 700, "effect": "呪文により{t:3}つの{g2:気流}を得る。それ以外の行動は{gr2:スタミナコスト}がスタック{t:1}つあたり{t:2%}軽減される。{r2:攻撃を受けると気流を3つ失う。}", "keywords": {"気流": "{t:1}スタックにつき回避のスタミナコストが{t:5%}減少する（最大{t:6}スタック）。{r2:スタックを獲得してから6秒後にすべてのスタックが失われる。}"}},
+      {"tier": 2, "name": "狙いの規律", "category": "攻撃", "cost": 700, "effect": "攻撃のヒットで{g2:照準}を{t:2}獲得。ルーン攻撃のヒットと狙い撃ちのヒットでは{t:4}獲得。", "keywords": {"照準": "最大スタックに達するとすべてのスタックが消費され、次の狙い撃ちの{o2:ダメージ}が{t:100%}増加する。最大{t:10}スタック。"}},
+      {"tier": 3, "name": "フェイントと反撃", "category": "防御", "cost": 800, "effect": "{g2:ストームランス}の最大数{gr2:+1}。パーフェクト回避後{t:3}秒以内に攻撃成功すると、{g2:ストームランス}を{t:2}本生成。", "keywords": {"ストームランス": "{t:10}秒間持続する。次のルーン攻撃または狙い撃ちのヒットで、すべての{g2:ストームランス}が対象を貫く。同時に最大{t:3}本。"}},
+      {"tier": 3, "name": "看破の一撃", "category": "ユーティリティ", "cost": 800, "effect": "敵が{g2:付近}にいない状態が{t:2}秒続くと、狙い撃ちは{o2:与ダメージ}が{t:15%}上昇し、{g2:集中力}コストが{t:10%}軽減される。{g2:ストームランス}は狙い撃ちとして扱われるが、新たな{g2:ストームランス}は生成しない。", "keywords": {"付近": "半径{t:6}ユニットの範囲。"}},
+      {"tier": 3, "name": "天からの死", "category": "攻撃", "cost": 900, "effect": "{g2:集中力}コストが{t:100}の呪文のヒットは、対象へ遅れて落下する一撃を呼び、{g2:ストームランス}の上限{t:1}本あたり{t:100%}の{y2:基礎雷ダメージ}を与える。", "keywords": {"ストームランス": "{t:10}秒間持続する。次のルーン攻撃または狙い撃ちのヒットで、すべての{g2:ストームランス}が対象を貫く。同時に最大{t:2}本。"}},
+      {"tier": 3, "name": "スリップストリーム・リバーサル", "category": "ユーティリティ", "cost": 1000, "effect": "戦闘中に敵が{g2:付近}にいない場合、{t:2}秒ごとに{t:1}つの{g2:気流}を得る。基本攻撃は{g2:気流}を{t:3}つ消費して{g2:槍の間合い}を得る。", "keywords": {"槍の間合い": "攻撃が延長され、遠距離攻撃として扱われる。{r2:ガード、パリィ、または被弾すると失われる。}", "気流": "{t:1}スタックにつき回避のスタミナコストが{t:5%}減少する（最大{t:6}スタック）。{r2:スタックを獲得してから6秒後にすべてのスタックが失われる。}", "付近": "半径{t:6}ユニットの範囲。"}},
+      {"tier": 4, "name": "距離の規律", "category": "昇天", "cost": 1200, "effect": "{g2:ストームランス}の上限が増加する。狙い撃ちは、対象との距離に応じて{o2:ダメージ}が最大{t:30%}増加する。", "keywords": {}},
+      {"tier": 4, "name": "精密な突進", "category": "昇天", "cost": 1500, "effect": "パリィでも{g2:槍の間合い}は解除されなくなる。さらに{g2:ストームランス}を{t:2}本生成し、現在保有しているすべての{g2:ストームランス}を攻撃者へ放つ。", "keywords": {"ストームランス": "{t:10}秒間持続する。次のルーン攻撃または狙い撃ちのヒットで、すべての{g2:ストームランス}が対象を貫く。同時に最大{t:2}本。"}},
+      {"tier": 4, "name": "スカイブレイカー", "category": "昇天", "cost": 1500, "effect": "{g2:気流}は次の遠距離攻撃または狙い撃ちのダメージもスタックごとに{gr2:+5%}し、すべての{g2:気流}を消費する。", "keywords": {}},
+      {"tier": 4, "name": "スリップストリーム・リカバリー", "category": "昇天", "cost": 1500, "effect": "{g2:気流}が最大の間、スタミナが{t:150%}の速度で回復する。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "ガーディアン",
+    "traits": [
+      {"tier": 1, "name": "揺るがぬ律動", "category": "攻撃", "cost": 150, "effect": "攻撃の命中で{g2:イージス}を{t:1}獲得する。", "keywords": {"イージス": "最大スタックに達すると、次の攻撃が{g2:イージスストライク}になる。クリティカルヒットとなり、{g2:体勢を崩す力}が{t:25%}増加する。最大{t:4}スタック。"}},
+      {"tier": 1, "name": "聖別された鎧", "category": "防御", "cost": null, "effect": "毎秒、{g2:バリア}を生成する。{g2:最大HP}の{t:1%}相当で、上限は{t:10%}。", "keywords": {}},
+      {"tier": 1, "name": "聖別された守り", "category": "ユーティリティ", "cost": null, "effect": "ガードした攻撃は、{o2:ダメージ}が{t:20%}減少する。", "keywords": {}},
+      {"tier": 1, "name": "抑制", "category": "攻撃", "cost": 500, "effect": "敵の行動を中断させる攻撃の命中は、{t:30%}の基礎ダメージを追加で与える。", "keywords": {}},
+      {"tier": 2, "name": "イージスチャージ", "category": "防御", "cost": 600, "effect": "攻撃をガードすると、{t:2}の{g2:イージス}を獲得する。", "keywords": {"イージス": "最大スタックに達すると、次の攻撃が{g2:イージスストライク}になる。クリティカルヒットとなり、{g2:体勢を崩す力}が{t:25%}増加する。最大{t:4}スタック。"}},
+      {"tier": 2, "name": "壮麗なる剣", "category": "ユーティリティ", "cost": 700, "effect": "HPが満タンの間、{o2:クリティカルダメージ}が{t:30%}増加する。", "keywords": {}},
+      {"tier": 2, "name": "応酬の一撃", "category": "攻撃", "cost": 700, "effect": "ガード、パリィ、パーフェクト回避の後の{t:4}秒間、チャージ攻撃の命中が{g2:イージスストライク}になる。", "keywords": {"イージス": "最大スタックに達すると、次の攻撃が{g2:イージスストライク}になる。クリティカルヒットとなり、{g2:体勢を崩す力}が{t:25%}増加する。最大{t:4}スタック。"}},
+      {"tier": 2, "name": "重みを担え", "category": "防御", "cost": 800, "effect": "盾を装備している間、ガードで受け止めたダメージがあなたの{g2:最大HP}の{t:4%}に達するたびに{g2:報復}を{t:1}獲得する。パリィの場合は{t:2%}に達するたびに{t:1}獲得する。", "keywords": {"報復": "次の攻撃の命中で全スタックを解放し、スタックごとに対象に{t:10%}の{r2:反撃ダメージ}を与える。最大{t:15}スタック。"}},
+      {"tier": 3, "name": "倒れし者を討て", "category": "攻撃", "cost": 850, "effect": "HPが満タンの間、攻撃の命中で{g2:イージス}を{t:1}獲得する。チャージ攻撃では{t:2}、パーフェクトチャージ攻撃では{t:3}を獲得する。", "keywords": {"イージス": "最大スタックに達すると、次の攻撃が{g2:イージスストライク}になる。クリティカルヒットとなり、{g2:体勢を崩す力}が{t:25%}増加する。最大{t:4}スタック。"}},
+      {"tier": 3, "name": "聖なる歩み", "category": "防御", "cost": 900, "effect": "パーフェクト回避で{g2:癒し}を{t:1}獲得する。", "keywords": {"癒し": "{t:2}秒ごとに、{g2:最大体力}の{t:5%}を回復する。最大{t:9}スタック。"}},
+      {"tier": 3, "name": "誓いの盾", "category": "防御", "cost": null, "effect": "盾を装備している間、パリィで{g2:イージス}を{t:4}獲得する。", "keywords": {"イージス": "最大スタックに達すると、次の攻撃が{g2:イージスストライク}になる。クリティカルヒットとなり、{g2:体勢を崩す力}が{t:25%}増加する。最大{t:4}スタック。"}},
+      {"tier": 3, "name": "守護天使", "category": "ユーティリティ", "cost": 1100, "effect": "{r2:低HP}に達すると、戦闘終了まで、あなたの{g2:最大HP}の{t:50%}の{g2:バリア}を得る。発動は{t:3}分に{t:1}回まで。", "keywords": {}},
+      {"tier": 4, "name": "盾の教義", "category": "防御", "cost": 1200, "effect": "軽盾: 攻撃をガードすると、{t:10}秒に{t:1}回{t:50}の{g2:集中力}を回復する。\n中盾: 攻撃をガードすると、{t:10}秒に{t:1}回、あなたの{g2:最大HP}の{t:10%}の{g2:バリア}を得る。\n大盾: 攻撃をガードすると{g2:報復}を{t:5}獲得し、ガードしたまま移動できる。", "keywords": {"報復": "次の攻撃の命中で全スタックを解放し、スタックごとに対象に{t:10%}の{r2:反撃ダメージ}を与える。最大{t:15}スタック。"}},
+      {"tier": 4, "name": "神の撃退", "category": "昇天", "cost": null, "effect": "{g2:イージス}を{t:4}以上持っている間、パリィが攻撃者を転倒させ、対象に基礎値の{t:100%}の{r2:反撃ダメージ}を与える。", "keywords": {}},
+      {"tier": 4, "name": "神の報復", "category": "昇天", "cost": 1500, "effect": "呪文の命中のみが{g2:報復}を発動させる。発動すると対象に天からの稲妻を呼び、スタックごとに{t:15%}の{y2:雷の}{r2:反撃ダメージ}を与える。", "keywords": {}},
+      {"tier": 4, "name": "聖い防壁", "category": "昇天", "cost": 1500, "effect": "{g2:報復}を{t:15}発動すると、自身と{t:5}ユニット以内の味方に、{g2:最大HP}の{t:15%}の{g2:バリア}を付与する。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "騎士",
+    "traits": [
+      {"tier": 1, "name": "計算された打撃", "category": "攻撃", "cost": 150, "effect": "基本攻撃の命中で{g2:イージス}を{t:1}スタック獲得。", "keywords": {"不屈": "{t:6}スタックに達すると、次の攻撃またはパリィの試行で全スタックが解き放たれ、{g2:最大体力}の{t:25%}に相当する{g2:バリア}が{t:8}秒間付与される。{g2:バリア}の持続中はスタックを獲得しない。最大{t:6}スタック。"}},
+      {"tier": 1, "name": "不壊", "category": "防御", "cost": 250, "effect": "{g2:ダメージ耐性}が{t:10%}増加する。", "keywords": {}},
+      {"tier": 1, "name": "セカンドウィンド", "category": "ユーティリティ", "cost": 350, "effect": "体力が半分を下回ると、{t:3}秒かけて{g2:最大HP}の{t:25%}を回復する。この効果は{t:60}秒に{t:1}回まで発動する", "keywords": {}},
+      {"tier": 1, "name": "長槍砕き", "category": "攻撃", "cost": 400, "effect": "{t:2}体以上の敵と戦闘中の間、{r2:防塁}を獲得する。", "keywords": {"バスティオン": "{t:8}秒間、{g2:被ダメージ}を{t:20%}軽減する。"}},
+      {"tier": 2, "name": "踏ん張り", "category": "防御", "cost": 500, "effect": "過負荷を発生させると、{r2:防塁}を獲得する。", "keywords": {"バスティオン": "{t:8}秒間、{g2:被ダメージ}を{t:20%}軽減する。"}},
+      {"tier": 2, "name": "応酬の一撃", "category": "攻撃", "cost": 600, "effect": "チャージ攻撃の{o2:ダメージ}が{t:10%}増加する。", "keywords": {}},
+      {"tier": 2, "name": "重厚なプレート", "category": "ユーティリティ", "cost": 700, "effect": "{g2:重量}{t:30}ごとに、{g2:ダメージ耐性}が{t:2%}増加する（最大{t:10%}）。", "keywords": {}},
+      {"tier": 2, "name": "十字の鍔", "category": "防御", "cost": null, "effect": "パリィを試みるたびに、{r2:防塁}を{t:2}秒間獲得する。パリィに成功するたびに{r2:不退転}を{t:6}獲得する。", "keywords": {"バスティオン": "{t:8}秒間、{g2:被ダメージ}を{t:20%}軽減する。", "不屈": "{t:6}スタックに達すると、次の攻撃またはパリィの試行で全スタックが解き放たれ、{g2:最大体力}の{t:25%}に相当する{g2:バリア}が{t:8}秒間付与される。{g2:バリア}の持続中はスタックを獲得しない。最大{t:6}スタック。"}},
+      {"tier": 3, "name": "重みを乗せて", "category": "攻撃", "cost": 800, "effect": "チャージ攻撃のヒットで{r2:不屈}を{t:1}獲得する。両手武器を装備していれば{t:2}になる。{r2:不屈}を解き放った後、次のチャージ攻撃の{o2:ダメージ}が{t:10%}増加する。", "keywords": {"不屈": "{t:6}スタックに達すると、次の攻撃またはパリィの試行で全スタックが解き放たれ、{g2:最大体力}の{t:25%}に相当する{g2:バリア}が{t:8}秒間付与される。{g2:バリア}の持続中はスタックを獲得しない。最大{t:6}スタック。"}},
+      {"tier": 3, "name": "戦線を死守せよ", "category": "防御", "cost": 800, "effect": "チャージ攻撃は、その攻撃が終わるまで{g2:最大体力}の{t:15%}相当の{g2:バリア}を張る。", "keywords": {}},
+      {"tier": 3, "name": "地砕き", "category": "攻撃", "cost": 900, "effect": "チャージ攻撃が命中すると衝撃波が発生し、着弾点周辺の敵に{t:60%}の物理ダメージを与える。チャージ攻撃の攻撃準備時間は{r2:33%だけ長くなる。}", "keywords": {}},
+      {"tier": 3, "name": "鉄の意志", "category": "ユーティリティ", "cost": 1000, "effect": "{g2:最大体力}の欠損{t:10%}ごとに、{g2:ダメージ耐性}が{t:3%}増加する。", "keywords": {}},
+      {"tier": 4, "name": "揃いし鎧", "category": "防御", "cost": 1200, "effect": "すべての装備スロットにプレートアーマーを装備している間、{g2:バリア}獲得量が{t:20%}増加する。さらに戦闘中の場合は、{t:4}秒ごとに{r2:不屈}を{t:1}獲得する。", "keywords": {"不屈": "{t:6}スタックに達すると、次の攻撃またはパリィの試行で全スタックが解き放たれ、{g2:最大体力}の{t:25%}に相当する{g2:バリア}が{t:8}秒間付与される。{g2:バリア}の持続中はスタックを獲得しない。最大{t:6}スタック。"}},
+      {"tier": 4, "name": "ジャガーノート", "category": "昇天", "cost": 1500, "effect": "{r2:不退転}の{g2:バリア}が続いている間、{o2:攻撃ダメージ}が{t:20%}増加する。", "keywords": {}},
+      {"tier": 4, "name": "叱責", "category": "昇天", "cost": null, "effect": "パリィを試みて{r2:不退転}を発動させると衝撃波が発生し、命中した敵に{t:100%}ダメージと軽めの{g2:体勢を崩す力}を与える。", "keywords": {}},
+      {"tier": 4, "name": "巨像", "category": "昇天", "cost": 1500, "effect": "{r2:不退転}の上限が{t:2}増加する。{r2:不退転}による{g2:バリア}は{g2:最大体力}の{t:30%}相当。{g2:バリア}が残ったまま効果が終わった場合、{g2:最大体力}の{t:10%}を回復する。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "センチネル",
+    "traits": [
+      {"tier": 1, "name": "番人の間合い", "category": "攻撃", "cost": 150, "effect": "基本攻撃のヒットで{g2:警戒}を{t:1}獲得", "keywords": {"霊刃": "{g2:霊刃}{t:1}本につき攻撃{t:1}回を強化:ダメージが{t:8%}増加し、攻撃範囲が{t:50%}増加する。最大スタック: {t:8}"}},
+      {"tier": 1, "name": "途切れぬ見張り", "category": "防御", "cost": 250, "effect": "{g2:アーマー}が{t:15%}増加する。", "keywords": {}},
+      {"tier": 1, "name": "不眠の見張り", "category": "ユーティリティ", "cost": 350, "effect": "戦闘中、毎秒{g2:最大体力}の{t:1%}だけ回復する。", "keywords": {}},
+      {"tier": 1, "name": "堅守", "category": "攻撃", "cost": 400, "effect": "敵をよろめかせると、{t:3}秒間{g2:要塞}が展開される。", "keywords": {"要塞": "中にいる自分と味方は毎秒、{g2:最大体力}の{t:6%}分に相当する{g2:バリア}を獲得する。上限は{t:30%}。"}},
+      {"tier": 2, "name": "打ち合い", "category": "防御", "cost": 600, "effect": "被弾で{g2:警戒}を{t:2}獲得する。パリィで{g2:警戒}を{t:6}獲得する。", "keywords": {"警戒": "受けるダメージを{g2:最大HP}の{t:0.5%}分軽減する（ダメージの最大{t:50%}まで）。{t:10}秒間ダメージを与えず受けもしないと、{g2:警戒}のスタックをすべて失う。最大スタック数: {t:8}"}},
+      {"tier": 2, "name": "鉄の重荷", "category": "ユーティリティ", "cost": 700, "effect": "{g2:重量}{t:30}ごとに、{g2:最大体力}が{t:3%}上昇する（最大{t:15%}）。", "keywords": {}},
+      {"tier": 2, "name": "踏みとどまれ", "category": "防御", "cost": 800, "effect": "パリィで{t:5}秒間{g2:要塞}を展開する。", "keywords": {"要塞": "中にいる自分と味方は毎秒、{g2:最大体力}の{t:6%}分に相当する{g2:バリア}を獲得する。上限は{t:30%}。"}},
+      {"tier": 2, "name": "長き不寝番", "category": "ユーティリティ", "cost": 900, "effect": "呪文の使用で{g2:警戒}を{t:2}獲得する。", "keywords": {"警戒": "受けるダメージを{g2:最大HP}の{t:0.5%}分軽減する（ダメージの最大{t:50%}まで）。{t:10}秒間ダメージを与えず受けもしないと、{g2:警戒}のスタックをすべて失う。最大スタック数: {t:8}"}},
+      {"tier": 3, "name": "誓いの槍", "category": "攻撃", "cost": 900, "effect": "{g2:集中力}を{t:50}以上消費するルーン攻撃で{g2:警戒}を{t:3}、{g2:霊刃}を{t:2}本獲得", "keywords": {"要塞": "中にいる自分と味方は毎秒、{g2:最大体力}の{t:6%}分に相当する{g2:バリア}を獲得する。上限は{t:30%}。"}},
+      {"tier": 3, "name": "魂の蓄え", "category": "攻撃", "cost": 1000, "effect": "{g2:集中力}が{t:125}を超えるあいだ、{g2:魂の刃}を常に最低{t:3}本保つ。", "keywords": {"霊刃": "{g2:霊刃}{t:1}本につき攻撃{t:1}回を強化:ダメージが{t:8%}増加し、攻撃範囲が{t:50%}増加する。最大スタック: {t:8}"}},
+      {"tier": 3, "name": "鉄の壁", "category": "防御", "cost": 1100, "effect": "{g2:重量}が{t:140}以上のあいだ、被弾すると{g2:警戒}が最大まで獲得される。", "keywords": {"警戒": "受けるダメージを{g2:最大HP}の{t:0.5%}分軽減する（ダメージの最大{t:50%}まで）。{t:10}秒間ダメージを与えず受けもしないと、{g2:警戒}のスタックをすべて失う。最大スタック数: {t:8}"}},
+      {"tier": 3, "name": "不倒", "category": "ユーティリティ", "cost": 1100, "effect": "{g2:最大体力}の{t:20%}を超える被弾を受けると、そのダメージが{t:4}秒間にわたって分散し、{g2:癒し}を{t:1}付与される。", "keywords": {"癒し": "{t:2}秒ごとに、{g2:最大体力}の{t:5%}を回復する。最大{t:9}スタック。"}},
+      {"tier": 4, "name": "前線死守", "category": "攻撃", "cost": 1200, "effect": "敵をよろめかせると、{g2:警戒}が最大になる。", "keywords": {"警戒": "受けるダメージを{g2:最大HP}の{t:0.5%}分軽減する（ダメージの最大{t:50%}まで）。{t:10}秒間ダメージを与えず受けもしないと、{g2:警戒}のスタックをすべて失う。最大スタック数: {t:8}"}},
+      {"tier": 4, "name": "最後の堅陣", "category": "昇天", "cost": 1500, "effect": "{g2:要塞}は中にいるすべての者に{r2:堅陣}を付与すると同時に、中にいる敵へ毎秒基礎ダメージの{t:30%}を与える。", "keywords": {"バスティオン": "{t:8}秒間、{g2:被ダメージ}を{t:20%}軽減する。"}},
+      {"tier": 4, "name": "生ける鋼", "category": "昇天", "cost": 1500, "effect": "{g2:警戒}が最大のあいだ、パリィは{g2:警戒}をすべて消費し、自分と周囲の味方を{g2:最大体力}の{t:20%}だけ回復する。", "keywords": {"付近": "半径{t:6}ユニットの範囲。"}},
+      {"tier": 4, "name": "双魂", "category": "昇天", "cost": 1500, "effect": "{g2:集中力}コストが{t:100}の呪文を、{g2:魂の刃}を{t:3}本持った状態で使用した後{t:8}秒間、基本攻撃がダメージの{t:30%}を伴ってう一度命中する。その後、{g2:魂の刃}はすべて失われる。", "keywords": {}}
+    ]
+  },
+
+  {
+    "class_name": "ブルート",
+    "traits": [
+      {"tier": 1, "name": "逆立つ背", "category": "攻撃", "cost": 150, "effect": "基本攻撃のヒット時に{g2:甲殻}を{t:1}スタック獲得。", "keywords": {"甲殻": "最大スタックに達すると、{g2:最大体力}の{t:10%}に相当する{g2:バリア}と{g2:割り込み無効}を得る。攻撃を受けると、全スタックが棘の輪となって解放され、当たった敵に{t:150%}の{r2:反撃ダメージ}を与える。最大{t:8}スタック。"}},
+      {"tier": 1, "name": "頑丈な皮膚", "category": "防御", "cost": 250, "effect": "攻撃を受けると攻撃者に基準値の{t:30%}の{r2:反撃ダメージ}を与える。{g2:ダメージ耐性}が{t:5%}増加する。", "keywords": {}},
+      {"tier": 1, "name": "重厚な棘", "category": "ユーティリティ", "cost": 350, "effect": "{r2:反撃ダメージ}は、{g2:重量}{t:30}ごとに{t:5%}増加する。", "keywords": {}},
+      {"tier": 1, "name": "亀の構え", "category": "防御", "cost": 400, "effect": "攻撃をガードすると{g2:甲殻}を{t:2}スタック獲得。", "keywords": {"甲殻": "最大スタックに達すると、{g2:最大体力}の{t:10%}に相当する{g2:バリア}と{g2:割り込み無効}を得る。攻撃を受けると、全スタックが棘の輪となって解放され、当たった敵に{t:150%}の{r2:反撃ダメージ}を与える。最大{t:8}スタック。"}},
+      {"tier": 2, "name": "古き遺恨", "category": "攻撃", "cost": 500, "effect": "直近{t:6}秒間に自分を攻撃してきた敵への攻撃の命中で、{g2:甲殻}を{t:4}獲得する。ガードやパリィで受け止めた攻撃も対象になる。", "keywords": {"甲殻": "最大スタックに達すると、{g2:最大体力}の{t:10%}に相当する{g2:バリア}と{g2:割り込み無効}を得る。攻撃を受けると、全スタックが棘の輪となって解放され、当たった敵に{t:150%}の{r2:反撃ダメージ}を与える。最大{t:8}スタック。"}},
+      {"tier": 2, "name": "緩やかな成長", "category": "ユーティリティ", "cost": 600, "effect": "戦闘中、{t:5}秒ごとに{g2:甲殻}を{t:1}スタック獲得。", "keywords": {"甲殻": "最大スタックに達すると、{g2:最大体力}の{t:10%}に相当する{g2:バリア}と{g2:割り込み無効}を得る。攻撃を受けると、全スタックが棘の輪となって解放され、当たった敵に{t:150%}の{r2:反撃ダメージ}を与える。最大{t:8}スタック。"}},
+      {"tier": 2, "name": "硬化甲殻", "category": "防御", "cost": 700, "effect": "パーフェクト回避で{g2:甲殻}を{t:4}獲得する。{g2:バリア}獲得量が{t:15%}増加する。", "keywords": {"甲殻": "最大スタックに達すると、{g2:最大体力}の{t:10%}に相当する{g2:バリア}と{g2:割り込み無効}を得る。攻撃を受けると、全スタックが棘の輪となって解放され、当たった敵に{t:150%}の{r2:反撃ダメージ}を与える。最大{t:8}スタック。"}},
+      {"tier": 2, "name": "棘の守り", "category": "ユーティリティ", "cost": 700, "effect": "{g2:集中力}を{t:25}消費するごとに、{g2:甲殻}を{t:2}獲得する。", "keywords": {"甲殻": "最大スタックに達すると、{g2:最大体力}の{t:10%}に相当する{g2:バリア}と{g2:割り込み無効}を得る。攻撃を受けると、全スタックが棘の輪となって解放され、当たった敵に{t:150%}の{r2:反撃ダメージ}を与える。最大{t:8}スタック。"}},
+      {"tier": 3, "name": "怨恨", "category": "防御", "cost": 800, "effect": "パリィに成功すると{g2:甲殻}を{t:8}獲得し、攻撃者に基準値の{t:60%}の{r2:反撃ダメージ}を与える。", "keywords": {"甲殻": "最大スタックに達すると、{g2:最大体力}の{t:10%}に相当する{g2:バリア}と{g2:割り込み無効}を得る。攻撃を受けると、全スタックが棘の輪となって解放され、当たった敵に{t:150%}の{r2:反撃ダメージ}を与える。最大{t:8}スタック。"}},
+      {"tier": 3, "name": "艱難辛苦", "category": "攻撃", "cost": 800, "effect": "敵の攻撃を中断させると{g2:甲殻}を{t:1}獲得する。完璧なチャージ攻撃の命中で{g2:甲殻}を{t:3}獲得する。", "keywords": {"甲殻": "最大スタックに達すると、{g2:最大体力}の{t:10%}に相当する{g2:バリア}と{g2:割り込み無効}を得る。攻撃を受けると、全スタックが棘の輪となって解放され、当たった敵に{t:150%}の{r2:反撃ダメージ}を与える。最大{t:8}スタック。"}},
+      {"tier": 3, "name": "針山", "category": "ユーティリティ", "cost": 900, "effect": "攻撃を受けると、攻撃者に基準値の{t:60%}の{r2:反撃ダメージ}を与える。", "keywords": {}},
+      {"tier": 3, "name": "復讐の皮", "category": "防御", "cost": 1000, "effect": "大盾でガードに成功すると{g2:甲殻}を{t:3}獲得し、攻撃者に基準値の{t:20%}の{r2:反撃ダメージ}を与える。", "keywords": {"甲殻": "最大スタックに達すると、{g2:最大体力}の{t:10%}に相当する{g2:バリア}と{g2:割り込み無効}を得る。攻撃を受けると、全スタックが棘の輪となって解放され、当たった敵に{t:150%}の{r2:反撃ダメージ}を与える。最大{t:8}スタック。"}},
+      {"tier": 4, "name": "もろい殻", "category": "昇天", "cost": 1200, "effect": "{g2:甲殻}を解放すると、命中した敵に{t:60%}のダメージを与える。{g2:甲殻}の最大値が{r2:4}減少する。", "keywords": {}},
+      {"tier": 4, "name": "棘の軌跡", "category": "昇天", "cost": 1500, "effect": "{g2:甲殻}を解放すると、命中した敵に{r2:衰弱}を付与し、{g2:バリア}を{g2:最大HP}の{t:5%}分獲得する（上限{t:10%}）。", "keywords": {"衰弱": "{r2:衰弱}状態の敵の与ダメージが{t:10}秒間{t:15%}減少"}},
+      {"tier": 4, "name": "スキュアー", "category": "昇天", "cost": 1500, "effect": "ガードで攻撃を受け止めたときに{g2:甲殻}が最大値に達していると、{g2:甲殻}を前方へ解放し、攻撃者に{r2:反撃ダメージ}（{t:200%}）を与える。パリィなら{t:300%}になる。攻撃を受けることでは{g2:甲殻}は解放されなくなる。", "keywords": {}},
+      {"tier": 4, "name": "石殻", "category": "昇天", "cost": 1500, "effect": "攻撃を受けるたび、{g2:甲殻}{t:1}スタックにつき攻撃者に基準値の{t:5%}の{r2:反撃ダメージ}を与える。スタックが最大のあいだ、毎秒{g2:バリア}を{g2:最大HP}の{t:2%}分獲得する（上限{t:10%}）。{g2:甲殻}は解放されなくなる。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "カットスロート",
+    "traits": [
+      {"tier": 1, "name": "置き土産", "category": "攻撃", "cost": 150, "effect": "攻撃のヒットおよび呪文のヒット時、{t:25%}の確率で{g2:ポケット爆弾}を{t:1}個付着させる。", "keywords": {"ポケット爆弾": "ターゲットに貼り付く爆弾。爆弾は{t:1}つずつ爆発し、範囲内に武器ダメージの{t:75%}を{g2:物理ダメージ}として与える。"}},
+      {"tier": 1, "name": "仕上げのサクランボ", "category": "防御", "cost": 250, "effect": "食物を食べると、{g2:バリア}を生成する。その値は{g2:最大体力}の{t:15%}。この{g2:バリア}は重複しない。", "keywords": {}},
+      {"tier": 1, "name": "死者の落とし物", "category": "防御", "cost": 500, "effect": "パーフェクト回避で攻撃者に{g2:ポケット爆弾}を{t:1}個付着させる。", "keywords": {"ポケット爆弾": "ターゲットに貼り付く爆弾。爆弾は{t:1}つずつ爆発し、範囲内に武器ダメージの{t:75%}を{g2:物理ダメージ}として与える。"}},
+      {"tier": 1, "name": "酔いの勇気", "category": "攻撃", "cost": 500, "effect": "攻撃のヒットで{g2:セイバー}を{t:1}スタック獲得する。両手武器の場合は{t:2}スタック。", "keywords": {"セイバー": "最大のスタック数で食物を食べると発動する: {t:5}スタックごとに{o2:クリティカル率}と{o2:クリティカルダメージ}が{t:15%}増加する。各スタックは{t:3}秒間持続する。最大{t:10}スタック。"}},
+      {"tier": 2, "name": "火薬樽", "category": "ユーティリティ", "cost": 600, "effect": "爆弾のヒットおよび狙い撃ちのヒットで、{g2:ポケット爆弾}を{t:1}個付着させる。", "keywords": {"ポケット爆弾": "ターゲットに貼り付く爆弾。爆弾は{t:1}つずつ爆発し、範囲内に武器ダメージの{t:75%}を{g2:物理ダメージ}として与える。"}},
+      {"tier": 2, "name": "早業", "category": "防御", "cost": 700, "effect": "消耗品は{t:25%}の確率で消費されない。", "keywords": {}},
+      {"tier": 2, "name": "パンを分かち合う", "category": "ユーティリティ", "cost": 800, "effect": "食物を食べると{g2:セイバー}を{t:5}スタック獲得する。爆弾を使用すると{t:3}スタック獲得する。", "keywords": {"セイバー": "最大のスタック数で食物を食べると発動する: {t:5}スタックごとに{o2:クリティカル率}と{o2:クリティカルダメージ}が{t:15%}増加する。各スタックは{t:3}秒間持続する。最大{t:10}スタック。"}},
+      {"tier": 2, "name": "店のおごり", "category": "ユーティリティ", "cost": 900, "effect": "呪文は{t:20%}の確率で、消費した{g2:集中力}コストを還元する。", "keywords": {}},
+      {"tier": 3, "name": "導火線に火を", "category": "防御", "cost": null, "effect": "パリィで攻撃者に{g2:ポケット爆弾}を{t:3}個付着させる。", "keywords": {"ポケット爆弾": "ターゲットに貼り付く爆弾。爆弾は{t:1}つずつ爆発し、範囲内に武器ダメージの{t:75%}を{g2:物理ダメージ}として与える。"}},
+      {"tier": 3, "name": "愚者の富", "category": "攻撃", "cost": 1000, "effect": "攻撃のヒット時、{t:20%}の確率でランダムな効果が発生する。両手武器なら{t:40%}: {g2:ポケット爆弾}{t:2}個、{g2:セイバー}{t:5}スタック、{g2:最大体力}の{t:15%}の{g2:バリア}、または自身に付着して{g2:最大体力}の{t:15%}に相当するダメージを与える{g2:ポケット爆弾}{t:1}個。", "keywords": {"ポケット爆弾": "ターゲットに貼り付く爆弾。爆弾は{t:1}つずつ爆発し、範囲内に武器ダメージの{t:75%}を{g2:物理ダメージ}として与える。", "セイバー": "最大のスタック数で食物を食べると発動する: {t:5}スタックごとに{o2:クリティカル率}と{o2:クリティカルダメージ}が{t:15%}増加する。各スタックは{t:3}秒間持続する。最大{t:10}スタック。"}},
+      {"tier": 3, "name": "悪魔の一杯", "category": "攻撃", "cost": 1100, "effect": "呪文で{g2:セイバー}を{t:10}スタック獲得するが、{r2:禁断症状}を発症する。", "keywords": {"セイバー": "最大のスタック数で食物を食べると発動する: {t:5}スタックごとに{o2:クリティカル率}と{o2:クリティカルダメージ}が{t:15%}増加する。各スタックは{t:3}秒間持続する。最大{t:10}スタック。", "禁断症状": "{g2:セイバー}を得られない。{g2:ダメージ耐性}が{r2:25%}低下する。{t:10}秒間持続する。"}},
+      {"tier": 3, "name": "鉄の胃袋", "category": "防御", "cost": 1200, "effect": "攻撃をガードすると{g2:セイバー}を{t:2}スタック獲得する。有効中の{g2:セイバー}{t:5}スタックごとに、{g2:回復効率}が{t:10%}、{g2:ダメージ耐性}が{t:5%}増加する。", "keywords": {"セイバー": "最大のスタック数で食物を食べると発動する: {t:5}スタックごとに{o2:クリティカル率}と{o2:クリティカルダメージ}が{t:15%}増加する。各スタックは{t:3}秒間持続する。最大{t:10}スタック。"}},
+      {"tier": 4, "name": "常習者", "category": "昇天", "cost": 1500, "effect": "{g2:セイバー}はいくつのスタックでも発動でき、発動中も獲得できる。発動中の{g2:セイバー}が{t:0}になると{r2:禁断症状}を発症する。", "keywords": {"禁断症状": "{g2:セイバー}を得られない。{g2:ダメージ耐性}が{r2:25%}低下する。{t:10}秒間持続する。"}},
+      {"tier": 4, "name": "不安定反応", "category": "昇天", "cost": 1500, "effect": "{g2:ポケット爆弾}は{t:50%}の確率で{t:2}度目に爆発する。", "keywords": {}},
+      {"tier": 4, "name": "ダブル・オア・ナッシング", "category": "昇天", "cost": 1500, "effect": "{g2:セイバー}の発動時、{t:50%}の確率でスタック数が倍加する。それ以外の場合は{r2:禁断症状}を発症する。", "keywords": {"禁断症状": "{g2:セイバー}を得られない。{g2:ダメージ耐性}が{r2:25%}低下する。{t:10}秒間持続する。"}},
+      {"tier": 4, "name": "穢れた火薬", "category": "昇天", "cost": 1500, "effect": "爆弾のダメージには、{t:25%}の確率で{r2:衰弱}を、{t:25%}の確率で{r2:脆弱}を付与する効果がある。", "keywords": {"衰弱": "{r2:衰弱}状態の敵の与ダメージが{t:10}秒間{t:15%}減少", "脆弱": "{t:8}秒間、対象があらゆる攻撃から受けるダメージが{t:15%}増加"}}
+    ]
+  },
+  {
+    "class_name": "フェンサー",
+    "traits": [
+      {"tier": 1, "name": "探りの突き", "category": "攻撃", "cost": 150, "effect": "攻撃のヒットで対象に{t:1}の{g2:縫い糸}を付与する。", "keywords": {"縫い糸": "最大スタックに達すると、チャージ攻撃の命中で全スタックを消費し、対象に{t:100%}の基礎ダメージを与える。パリィで全スタックを消費した場合は、代わりに攻撃者に{t:250%}の基礎{r2:反撃ダメージ}を与える。蓄積は一度に{t:1}体の敵にのみ行われる。最大{t:5}スタック。"}},
+      {"tier": 1, "name": "鋭き眼差し", "category": "ユーティリティ", "cost": null, "effect": "パリィの有効時間が{t:15%}増加する。", "keywords": {}},
+      {"tier": 1, "name": "軽フットワーク", "category": "防御", "cost": 350, "effect": "{g2:体力}が{t:90%}を超える間、{gr2:スタミナ再生}が{t:15%}増加する。", "keywords": {}},
+      {"tier": 1, "name": "刃を躱す", "category": "防御", "cost": 400, "effect": "パーフェクト回避で{t:1}の{g2:逆襲}を得る。", "keywords": {"逆襲": "最大スタックに達すると、敵の攻撃に合わせて行う次の攻撃がその攻撃をパリィし、基本値の{t:60%}の{r2:反撃ダメージ}を与える。最大{t:2}スタック。"}},
+      {"tier": 2, "name": "計られた反撃", "category": "防御", "cost": 500, "effect": "敵にヒットしてからの{t:4}秒間、パリィが攻撃者の{g2:縫い糸}を一杯にする。", "keywords": {"縫い糸": "最大スタックに達すると、チャージ攻撃の命中で全スタックを消費し、対象に{t:100%}の基礎ダメージを与える。パリィで全スタックを消費した場合は、代わりに攻撃者に{t:250%}の基礎{r2:反撃ダメージ}を与える。蓄積は一度に{t:1}体の敵にのみ行われる。最大{t:5}スタック。"}},
+      {"tier": 2, "name": "止めの一手", "category": "攻撃", "cost": 600, "effect": "パーフェクトチャージ攻撃のヒットで{t:1}の{g2:逆襲}を得る。", "keywords": {"逆襲": "最大スタックに達すると、敵の攻撃に合わせて行う次の攻撃がその攻撃をパリィし、基本値の{t:60%}の{r2:反撃ダメージ}を与える。最大{t:2}スタック。"}},
+      {"tier": 2, "name": "斬り裂く反撃", "category": "ユーティリティ", "cost": 700, "effect": "パリィが攻撃者に基準値の{t:80%}の{r2:反撃ダメージ}を与える。", "keywords": {}},
+      {"tier": 2, "name": "静穏なる心", "category": "防御", "cost": 800, "effect": "パリィにより、{g2:最大集中力}の{t:20%}を回復する。", "keywords": {}},
+      {"tier": 3, "name": "応じる鋼", "category": "攻撃", "cost": 900, "effect": "パリィ成功から{t:2}秒間、次のヒットで対象の{g2:縫い糸}が一杯になる。", "keywords": {"縫い糸": "最大スタックに達すると、チャージ攻撃の命中で全スタックを消費し、対象に{t:100%}の基礎ダメージを与える。パリィで全スタックを消費した場合は、代わりに攻撃者に{t:250%}の基礎{r2:反撃ダメージ}を与える。蓄積は一度に{t:1}体の敵にのみ行われる。最大{t:5}スタック。"}},
+      {"tier": 3, "name": "折れぬ進撃", "category": "攻撃", "cost": 1000, "effect": "パリィ成功からの{t:5}秒間、攻撃のヒットが{t:3}の{g2:縫い糸}を付与する。", "keywords": {"縫い糸": "最大スタックに達すると、チャージ攻撃の命中で全スタックを消費し、対象に{t:100%}の基礎ダメージを与える。パリィで全スタックを消費した場合は、代わりに攻撃者に{t:250%}の基礎{r2:反撃ダメージ}を与える。蓄積は一度に{t:1}体の敵にのみ行われる。最大{t:5}スタック。"}},
+      {"tier": 3, "name": "刃の縁", "category": "ユーティリティ", "cost": 1100, "effect": "パリィにより{o2:ダメージ}が{t:10%}増加する。最大{t:3}スタック。攻撃を受ける、または攻撃をガードするとすべてのスタックが失われる。パリィの有効時間が{r2:15%}減少する。", "keywords": {}},
+      {"tier": 3, "name": "機を突く突き", "category": "防御", "cost": null, "effect": "パリィで{g2:逆襲}を{t:2}獲得する。", "keywords": {"逆襲": "最大スタックに達すると、敵の攻撃に合わせて行う次の攻撃がその攻撃をパリィし、基本値の{t:60%}の{r2:反撃ダメージ}を与える。最大{t:2}スタック。"}},
+      {"tier": 4, "name": "守りを貫く", "category": "昇天", "cost": 1200, "effect": "{g2:逆襲}の後、次のヒットはクリティカルヒットとなり、{o2:クリティカルダメージ}が{t:100%}増加する。", "keywords": {}},
+      {"tier": 4, "name": "ルーンの逆襲", "category": "昇天", "cost": 1500, "effect": "{g2:逆襲}は呪文の使用中にも発動し、常に攻撃者へ基準値の{t:200%}の{r2:反撃ダメージ}を与える。", "keywords": {}},
+      {"tier": 4, "name": "致死の一点", "category": "昇天", "cost": 1500, "effect": "{g2:縫い糸}の消費はパリィでのみ行われ、{g2:体力}が{t:20%}未満の敵を即死させる。ボスには代わりに基準値の{t:350%}の{r2:反撃ダメージ}を与える。", "keywords": {}},
+      {"tier": 4, "name": "折れぬ流水", "category": "昇天", "cost": 1500, "effect": "{g2:縫い糸}を消費するたびに、その後の消費における{o2:基礎ダメージ}が{t:50%}ずつ増加し（最大{t:150%}）、付与する{g2:縫い糸}も{t:2}倍になる。攻撃を受ける、または攻撃をガードするとボーナスはリセットされる。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "軍団長",
+    "traits": [
+      {"tier": 1, "name": "ぶった切り", "category": "攻撃", "cost": null, "effect": "攻撃の命中で{r2:血欲}を{t:1}獲得。両手武器なら{t:2}獲得する。", "keywords": {"血欲": "最大スタックに達すると、次の攻撃で全スタックが解き放たれ、{r2:出血ダメージ}を与えて命中した敵を{r2:出血}状態にさせる。この攻撃は{g2:攻撃速度}が{t:25%}、{o2:ダメージ}が{t:25%}増加し、{r2:出血}中の敵に対しては{t:50%}増加する。最大{t:4}スタック。"}},
+      {"tier": 1, "name": "凝固", "category": "防御", "cost": 250, "effect": "{g2:最大体力}を{t:10%}失うごとに{g2:鋸刃}を{t:2}獲得する。", "keywords": {"鋸刃": "{o2:ダメージ}がスタック{t:1}つにつき{t:2.5%}増加する。ルーン攻撃を命中させると全スタックを消費し、{t:2}スタックごとに{g2:血塊}を{t:1}つ引き剥がす。{g2:血塊}を拾うと{g2:最大体力}の{t:4%}を回復し、{g2:鋸刃}を{t:1}つ獲得する。最大{t:8}スタック。"}},
+      {"tier": 1, "name": "血飲み", "category": "ユーティリティ", "cost": 350, "effect": "{g2:吸血}は{r2:出血中}の敵に対して{t:10%}増加する。", "keywords": {}},
+      {"tier": 1, "name": "先制の一太刀", "category": "攻撃", "cost": 400, "effect": "{r2:出血ビルドアップ}を{t:50%}適用するたびに{g2:鋸刃}を{t:1}獲得する。", "keywords": {"鋸刃": "{o2:ダメージ}がスタック{t:1}つにつき{t:2.5%}増加する。ルーン攻撃を命中させると全スタックを消費し、{t:2}スタックごとに{g2:血塊}を{t:1}つ引き剥がす。{g2:血塊}を拾うと{g2:最大体力}の{t:4%}を回復し、{g2:鋸刃}を{t:1}つ獲得する。最大{t:8}スタック。"}},
+      {"tier": 2, "name": "血鉄", "category": "ユーティリティ", "cost": 500, "effect": "{r2:出血エンチャント}を得る。", "keywords": {}},
+      {"tier": 2, "name": "血の雨", "category": "攻撃", "cost": 600, "effect": "ルーン攻撃の命中で{g2:血塊}を{t:2}つ引き剥がす。", "keywords": {"血塊": "拾うと{g2:最大体力}の{t:4%}を回復し、{g2:鋸刃}を{t:1}つ獲得する。"}},
+      {"tier": 2, "name": "無謀な屠殺者", "category": "ユーティリティ", "cost": 700, "effect": "{o2:ダメージ}は{r2:出血中}の敵に対して{t:10%}増加する。", "keywords": {}},
+      {"tier": 2, "name": "解体の足取り", "category": "防御", "cost": 800, "effect": "パーフェクト回避で{g2:鋸刃}を{t:2}獲得する。", "keywords": {"鋸刃": "{o2:ダメージ}がスタック{t:1}つにつき{t:2.5%}増加する。ルーン攻撃を命中させると全スタックを消費し、{t:2}スタックごとに{g2:血塊}を{t:1}つ引き剥がす。{g2:血塊}を拾うと{g2:最大体力}の{t:4%}を回復し、{g2:鋸刃}を{t:1}つ獲得する。最大{t:8}スタック。"}},
+      {"tier": 3, "name": "切り裂け", "category": "攻撃", "cost": 900, "effect": "チャージ攻撃は常に{r2:血欲}のボーナスを得るが、{g2:最大体力}の{r2:20%}を消費する。", "keywords": {"血欲": "最大スタックに達すると、次の攻撃で全スタックが解き放たれ、{r2:出血ダメージ}を与えて命中した敵を{r2:出血}状態にさせる。この攻撃は{g2:攻撃速度}が{t:25%}、{o2:ダメージ}が{t:25%}増加し、{r2:出血}中の敵に対しては{t:50%}増加する。最大{t:4}スタック。"}},
+      {"tier": 3, "name": "血の供物", "category": "ユーティリティ", "cost": 1000, "effect": "ルーン攻撃で{g2:鋸刃}を{t:2}獲得できるが、{g2:最大体力}の{r2:5%}を消費する。ルーン攻撃の命中では{g2:鋸刃}は最大スタック時にのみ消費する。", "keywords": {"鋸刃": "{o2:ダメージ}がスタック{t:1}つにつき{t:2.5%}増加する。ルーン攻撃を命中させると全スタックを消費し、{t:2}スタックごとに{g2:血塊}を{t:1}つ引き剥がす。{g2:血塊}を拾うと{g2:最大体力}の{t:4%}を回復し、{g2:鋸刃}を{t:1}つ獲得する。最大{t:8}スタック。"}},
+      {"tier": 3, "name": "戦の達人", "category": "攻撃", "cost": 1100, "effect": "攻撃の命中、ルーン攻撃の命中、パリィ、パーフェクト回避で{r2:血欲}を{t:1}獲得。両手武器なら{t:2}獲得する。被弾すると{r2:血欲}がすべて失われる。", "keywords": {"血欲": "最大スタックに達すると、次の攻撃で全スタックが解き放たれ、{r2:出血ダメージ}を与えて命中した敵を{r2:出血}状態にさせる。この攻撃は{g2:攻撃速度}が{t:25%}、{o2:ダメージ}が{t:25%}増加し、{r2:出血}中の敵に対しては{t:50%}増加する。最大{t:4}スタック。"}},
+      {"tier": 3, "name": "血の負債", "category": "防御", "cost": 1200, "effect": "パーフェクト回避で{g2:鋸刃}を{t:3}、パリィで{t:4}獲得する。被弾すると、自分が受ける{r2:出血ビルドアップ}が{r2:50%}増加する。", "keywords": {"鋸刃": "{o2:ダメージ}がスタック{t:1}つにつき{t:2.5%}増加する。ルーン攻撃を命中させると全スタックを消費し、{t:2}スタックごとに{g2:血塊}を{t:1}つ引き剥がす。{g2:血塊}を拾うと{g2:最大体力}の{t:4%}を回復し、{g2:鋸刃}を{t:1}つ獲得する。最大{t:8}スタック。"}},
+      {"tier": 4, "name": "選別の一切れ", "category": "昇天", "cost": 1200, "effect": "ルーン攻撃の命中では通常{t:2}つのところ{g2:鋸刃}を{t:4}消費するごとに{g2:血塊}を{t:1}つ引き剥がすが、{g2:血塊}は{t:3}種類のランダムな大きさで出現する。小は{g2:最大体力}の{t:4%}を回復、中は{t:6%}を回復して{g2:熱情}を付与、大は{t:8%}を回復して{g2:明晰}を付与する。", "keywords": {"熱情": "{t:10}秒間、{gr2:スタミナ回復量}が{t:30%}増加する。", "明晰": "次のルーンの{g2:集中力}コストを{t:25%}軽減する。"}},
+      {"tier": 4, "name": "ハラワタ裂き", "category": "昇天", "cost": 1500, "effect": "{r2:血欲}の解放でも{g2:血塊}を{t:2}つ引き剥がす。", "keywords": {"血塊": "拾うと{g2:最大体力}の{t:4%}を回復し、{g2:鋸刃}を{t:1}つ獲得する。"}},
+      {"tier": 4, "name": "屠殺者の宣告", "category": "昇天", "cost": 1500, "effect": "{r2:血欲}の解放後{t:5}秒間、次のルーン攻撃にも{r2:血欲}のボーナスが適用される。", "keywords": {}},
+      {"tier": 4, "name": "赤い破裂", "category": "昇天", "cost": 1500, "effect": "{g2:血塊}は落下{t:1}秒後に爆発し、{t:3}ユニット以内の敵に{r2:基本出血ダメージ}の{t:50%}を与えると同時に、{g2:最大体力}の{t:4%}を回復する。{g2:血塊}は拾えなくなる。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "アサシン",
+    "traits": [
+      {"tier": 1, "name": "張り込み", "category": "ユーティリティ", "cost": 100, "effect": "しゃがみまたは横歩きの状態で動かずにいると、{g:殺し屋の本能}を付与する。", "keywords": {"殺し屋の本能": "敵の視界を可視化する。"}},
+      {"tier": 1, "name": "宣告", "category": "攻撃", "cost": 250, "effect": "{g:隠密攻撃}は暗殺ダメージの{r:25%}に相当する追加ダメージを与える。遠距離の{g:隠密攻撃}の場合は{r:12%}。戦闘状態にない敵への{g:隠密攻撃}の暗殺はダメージが{r:50%}増加する。", "keywords": {"隠密攻撃": "まだ戦闘に入っていない敵へのヒット。隠密攻撃ダメージによる追加ダメージを与える。飛び道具の場合はその50%。"}},
+      {"tier": 1, "name": "消失", "category": "防御", "cost": 350, "effect": "戦闘中に{b:2秒間}、敵が{g:付近}にいないと{g:隠密}を得る。戦闘状態にない間は横歩きが{g:隠密}を付与する。", "keywords": {"隠密": "敵に発見されにくくなり、次のヒットが隠密攻撃になる。", "隠密攻撃": "まだ戦闘に入っていない敵へのヒット。隠密攻撃ダメージによる追加ダメージを与える。飛び道具の場合はその50%。", "付近": "半径6ユニットの範囲。"}},
+      {"tier": 1, "name": "秘めた気配", "category": "防御", "cost": 400, "effect": "しゃがみ中は移動速度が{b:50%}増加し、足音が立たなくなる。敵があなたを探すのを諦めるまでが{b:100%}速くなる。", "keywords": {}},
+      {"tier": 2, "name": "告発", "category": "攻撃", "cost": 500, "effect": "背面攻撃は暗殺ダメージの{r:5%}に相当する追加ダメージを与える。暗殺ダメージが{r:15%}増加する。", "keywords": {}},
+      {"tier": 2, "name": "闇より", "category": "攻撃", "cost": 600, "effect": "遠距離の{g:隠密攻撃}は{g:脆弱}を付与する。近接の{g:隠密攻撃}は{g:脆弱}を消費して、ダメージが{r:30%}増加する。", "keywords": {"脆弱": "8秒間、対象があらゆる攻撃から受けるダメージが15%増加", "隠密攻撃": "まだ戦闘に入っていない敵へのヒット。隠密攻撃ダメージによる追加ダメージを与える。飛び道具の場合はその50%。"}},
+      {"tier": 2, "name": "無効審判", "category": "防御", "cost": 700, "effect": "見つかると{g:クイック}を獲得する。{g:隠密}が解れると、{b:2秒間}{g:クイック}を獲得する。", "keywords": {"クイック": "移動速度が20%上昇。", "隠密": "敵に発見されにくくなり、次のヒットが隠密攻撃になる。", "隠密攻撃": "まだ戦闘に入っていない敵へのヒット。隠密攻撃ダメージによる追加ダメージを与える。飛び道具の場合はその50%。"}},
+      {"tier": 2, "name": "残響", "category": "ユーティリティ", "cost": 700, "effect": "横歩きの間に壁をノックすると、{b:10秒間}、幻の残響が発生する。残響に引き寄せられた敵は他の音を無視し、あなたに気づくまでの速度が{b:50%}低下する。", "keywords": {}},
+      {"tier": 3, "name": "亡霊", "category": "防御", "cost": 800, "effect": "見つかった後{b:3秒間}、次の攻撃が{g:隠密攻撃}になる。戦闘中に{b:0.5秒間}敵の視界に入らなくなると、{g:隠密}を得る。", "keywords": {"隠密": "敵に発見されにくくなり、次のヒットが隠密攻撃になる。", "隠密攻撃": "まだ戦闘に入っていない敵へのヒット。隠密攻撃ダメージによる追加ダメージを与える。飛び道具の場合はその50%。"}},
+      {"tier": 3, "name": "返還", "category": "攻撃", "cost": 800, "effect": "暗殺は最大{y:100}の集中力を消費し、消費した集中力に応じてダメージが最大{r:50%}増加する。敵を倒すと消費分の{y:50%}を取り戻す。戦闘状態にない敵を倒した場合は{y:100%}取り戻す。", "keywords": {}},
+      {"tier": 3, "name": "死刑執行令状", "category": "ユーティリティ", "cost": 900, "effect": "戦闘状態にない敵には、よろめかせずに暗殺を仕掛けられる。戦闘中は、よろめきが{gr:50%}に達した敵にも暗殺を仕掛けられる。", "keywords": {}},
+      {"tier": 3, "name": "すり抜け", "category": "防御", "cost": 1000, "effect": "パーフェクト回避で{g:隠密}を得る。", "keywords": {"隠密": "敵に発見されにくくなり、次のヒットが隠密攻撃になる。", "隠密攻撃": "まだ戦闘に入っていない敵へのヒット。隠密攻撃ダメージによる追加ダメージを与える。飛び道具の場合はその50%。"}},
+      {"tier": 4, "name": "ゴーストストーリー", "category": "昇天", "cost": 1200, "effect": "戦闘状態にない間は{g:隠密}を得る。{g:隠密}中、{g:殺し屋の本能}を得る。", "keywords": {"殺し屋の本能": "敵の視界を可視化する。"}},
+      {"tier": 4, "name": "ヴェール渡り", "category": "昇天", "cost": 1500, "effect": "{g:隠密}中、基本攻撃は集中力コスト{y:25}で、チャージ攻撃は{y:50}で瞬間移動する。その攻撃は暗殺ダメージの{r:15%}に相当する追加ダメージを与える。", "keywords": {}},
+      {"tier": 4, "name": "審判の日", "category": "昇天", "cost": 1500, "effect": "{g:隠密攻撃}の暗殺が影を生み出し、その影が{g:付近}の別の敵に暗殺を仕掛ける。", "keywords": {"付近": "半径6ユニットの範囲。"}},
+      {"tier": 4, "name": "水中の血", "category": "昇天", "cost": 1500, "effect": "ルーン攻撃を開始しても{g:隠密}は解けなくなり、{g:隠密攻撃}を発動させられる。{g:隠密}中、ルーン攻撃の集中力コストが{y:25%}増加する。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "ハービンジャー",
+    "traits": [
+      {"tier": 1, "name": "腐敗", "category": "攻撃", "cost": 150, "effect": "攻撃を命中させるたびに{g:ペスティレンス}を{g:10}獲得する。チャージ攻撃なら{g:15}。両手武器を装備している場合は{g:20}、チャージ攻撃なら{g:30}。", "keywords": {"ペスティレンス": "毎秒、4ユニット以内の敵に5%の疫病ダメージを与え、スタック10ごとに2%を追加で与える。継続ダメージとして扱う。4秒間持続し、スタックを得るか、攻撃で敵をヒットさせると更新される。最大150スタック。"}},
+      {"tier": 1, "name": "冥府の負債", "category": "防御", "cost": 250, "effect": "ダメージを受けた後{b:3秒}の間、その攻撃者への次の攻撃のヒットで、受けたダメージの{r:30%}に相当するHPを回復する。", "keywords": {}},
+      {"tier": 1, "name": "終焉の儀式", "category": "ユーティリティ", "cost": 350, "effect": "敵を撃破するたびに、最大体力の{r:15%}を回復する。", "keywords": {}},
+      {"tier": 1, "name": "墓の渇き", "category": "防御", "cost": 400, "effect": "{g:吸血}を得る。", "keywords": {"吸血": "吸血が10%増加する。"}},
+      {"tier": 2, "name": "死の活力", "category": "ユーティリティ", "cost": 450, "effect": "{p:疫病エンチャント}を得る。", "keywords": {}},
+      {"tier": 2, "name": "冥府の飢え", "category": "攻撃", "cost": 500, "effect": "基本攻撃とチャージ攻撃で{g:魂}を{g:10}獲得するが、あなたの最大HPの{r:2%}を消費する。", "keywords": {"魂": "チャージ攻撃のヒットは50スタックを消費し、ダメージが20%増加、最大体力の5%を回復する。呪文のヒットは100スタックを消費し、ダメージが20%増加、最大体力の15%を回復する。最大100スタック。"}},
+      {"tier": 2, "name": "苦行", "category": "防御", "cost": 550, "effect": "最大体力を{r:1%}失うたびに、{g:魂}を{g:2}獲得する。", "keywords": {"魂": "チャージ攻撃のヒットは50スタックを消費し、ダメージが20%増加、最大体力の5%を回復する。呪文のヒットは100スタックを消費し、ダメージが20%増加、最大体力の15%を回復する。最大100スタック。"}},
+      {"tier": 2, "name": "死の見張り", "category": "ユーティリティ", "cost": 600, "effect": "トドメを刺すと{g:魂}を{g:50}獲得する。", "keywords": {"魂": "チャージ攻撃のヒットは50スタックを消費し、ダメージが20%増加、最大体力の5%を回復する。呪文のヒットは100スタックを消費し、ダメージが20%増加、最大体力の15%を回復する。最大100スタック。"}},
+      {"tier": 3, "name": "腐肉の風", "category": "防御", "cost": 850, "effect": "敵が{g:付近}にいる間、毎秒{g:5}の{g:ペスティレンス}を獲得する。", "keywords": {"ペスティレンス": "毎秒、4ユニット以内の敵に5%の疫病ダメージを与え、スタック10ごとに2%を追加で与える。継続ダメージとして扱う。4秒間持続し、スタックを得るか、攻撃で敵をヒットさせると更新される。最大150スタック。", "付近": "半径6ユニットの範囲。"}},
+      {"tier": 3, "name": "化膿", "category": "攻撃", "cost": 1000, "effect": "完璧なタイミングでチャージ攻撃を命中させると、{g:ペスティレンス}を{g:40}獲得する。", "keywords": {"ペスティレンス": "毎秒、4ユニット以内の敵に5%の疫病ダメージを与え、スタック10ごとに2%を追加で与える。継続ダメージとして扱う。4秒間持続し、スタックを得るか、攻撃で敵をヒットさせると更新される。最大150スタック。"}},
+      {"tier": 3, "name": "疫病の風", "category": "ユーティリティ", "cost": 1100, "effect": "集中力を{y:10}消費するたびに、{g:ペスティレンス}を{g:10}獲得する。ただし最大体力の{r:1%}を消費する。", "keywords": {"ペスティレンス": "毎秒、4ユニット以内の敵に5%の疫病ダメージを与え、スタック10ごとに2%を追加で与える。継続ダメージとして扱う。4秒間持続し、スタックを得るか、攻撃で敵をヒットさせると更新される。最大150スタック。"}},
+      {"tier": 3, "name": "魂刈り", "category": "防御", "cost": 1150, "effect": "戦闘中であなたの最大HPの{r:70%}未満の間、毎秒{g:8}の{g:魂}を獲得する。ダメージ耐性は{g:魂}のスタック数に応じて{b:0.2%~20%}増加する。", "keywords": {"魂": "チャージ攻撃のヒットは50スタックを消費し、ダメージが20%増加、最大体力の5%を回復する。呪文のヒットは100スタックを消費し、ダメージが20%増加、最大体力の15%を回復する。最大100スタック。"}},
+      {"tier": 4, "name": "蒔いた種は刈り取るべし", "category": "攻撃", "cost": 1200, "effect": "呪文が命中すると、{p:感染}をすべて消費する。{p:感染}している敵の{p:感染}を消費すると、{g:魂}を{g:100}獲得する。", "keywords": {"魂": "チャージ攻撃のヒットは50スタックを消費し、ダメージが20%増加、最大体力の5%を回復する。呪文のヒットは100スタックを消費し、ダメージが20%増加、最大体力の15%を回復する。最大100スタック。"}},
+      {"tier": 4, "name": "死神の死に装束", "category": "昇天", "cost": 1500, "effect": "{g:ペスティレンス}の上限が{g:50}増加する。さらに、スタックが{g:20}に達するたびに、体力が{r:1%}未満の敵を即死させる。", "keywords": {}},
+      {"tier": 4, "name": "我が肉を餌に", "category": "昇天", "cost": 1500, "effect": "{g:ペスティレンス}のダメージが{r:50%}増加する。敵が{g:付近}にいる間、{g:ペスティレンス}は決して消滅しないが、毎秒あなたの最大HPの{r:1%}を削られる。この効果で死ぬことはない。", "keywords": {"付近": "半径6ユニットの範囲。"}},
+      {"tier": 4, "name": "消耗の疫病", "category": "昇天", "cost": 1500, "effect": "{g:ペスティレンス}が{g:100}以上の間、吸血が{r:15%}増加し、攻撃を命中させるたびに{g:衰弱}を付与する。", "keywords": {"衰弱": "衰弱状態の敵の与ダメージが10秒間15%減少"}}
+    ]
+  },
+
+  {
+    "class_name": "ローグ",
+    "traits": [
+      {"tier": 1, "name": "容赦なき", "category": "攻撃", "cost": 150, "effect": "ヒットで{g:レイザー}を{g:2}獲得する。背面から命中させた場合は{g:4}獲得する。", "keywords": {"レイザー": "スタック1つにつきクリティカル率が1%上昇。最大20スタック。一定時間新たなスタックを獲得しないと、スタックは急速に減少する。"}},
+      {"tier": 1, "name": "不意打ち", "category": "攻撃", "cost": 250, "effect": "背面攻撃と{g:隠密攻撃}は、クリティカル率が{r:40%}増加する。", "keywords": {"隠密攻撃": "まだ戦闘に入っていない敵へのヒット。隠密攻撃ダメージによる追加ダメージを与える。飛び道具の場合はその50%。"}},
+      {"tier": 1, "name": "終わりなきダンス", "category": "防御", "cost": 350, "effect": "{b:10秒}以内に攻撃のヒットを{b:4回}命中させると、{g:熱情}を得る。", "keywords": {"熱情": "10秒間、スタミナ回復量が30%増加する。"}},
+      {"tier": 1, "name": "深い切り傷", "category": "ユーティリティ", "cost": 400, "effect": "クリティカルダメージが{r:20%}増加する。", "keywords": {}},
+      {"tier": 2, "name": "背信の刃", "category": "攻撃", "cost": 500, "effect": "パーフェクト回避の後{b:3秒間}、ヒットで{g:レイザー}を{g:5}獲得する。", "keywords": {"レイザー": "スタック1つにつきクリティカル率が1%上昇。最大20スタック。一定時間新たなスタックを獲得しないと、スタックは急速に減少する。"}},
+      {"tier": 2, "name": "華麗な足捌き", "category": "防御", "cost": 600, "effect": "パーフェクト回避で{g:熱情}を得て、最大スタミナの{grn:15%}を回復する。", "keywords": {"熱情": "10秒間、スタミナ回復量が30%増加する。"}},
+      {"tier": 2, "name": "研ぎ澄まされた回避", "category": "防御", "cost": 700, "effect": "回避ウィンドウが{b:25%}延長される。パーフェクト回避で{g:レイザー}を{g:3}獲得する。", "keywords": {"レイザー": "スタック1つにつきクリティカル率が1%上昇。最大20スタック。一定時間新たなスタックを獲得しないと、スタックは急速に減少する。"}},
+      {"tier": 2, "name": "ブラッドラッシュ", "category": "ユーティリティ", "cost": 700, "effect": "見つかると{g:熱情}を得る。攻撃のヒットで持続が{b:1秒}延長される。{g:熱情}により{r:出血エンチャント}も得る。", "keywords": {"熱情": "10秒間、スタミナ回復量が30%増加する。"}},
+      {"tier": 3, "name": "千の切り傷による死", "category": "攻撃", "cost": 800, "effect": "{r:出血}中の敵への攻撃のヒットは、対象の{r:出血}を{r:15%}消費して、{r:出血}ダメージの{r:30%}を与える。", "keywords": {}},
+      {"tier": 3, "name": "切り裂く傷", "category": "攻撃", "cost": 800, "effect": "ルーン攻撃の後{b:5秒間}、攻撃が{g:血欲}のボーナスを得る。", "keywords": {"血欲": "最大スタックに達すると、次の攻撃で全スタックが解き放たれ、出血ダメージを与えて命中した敵を出血状態にさせる。この攻撃は攻撃速度が25%、ダメージが25%増加し、出血中の敵に対しては50%増加する。最大4スタック。"}},
+      {"tier": 3, "name": "身軽", "category": "防御", "cost": null, "effect": "装備負荷が{gr:50%}以下の場合、回避が{g:クイックステップ}になる。", "keywords": {}},
+      {"tier": 3, "name": "アドレナリンスパイク", "category": "ユーティリティ", "cost": 1000, "effect": "クリティカルヒット{b:4回}ごとに{g:明晰}を得る。", "keywords": {"明晰": "次のルーンの集中力コストを25%軽減する。"}},
+      {"tier": 4, "name": "一線を越えて", "category": "昇天", "cost": 1500, "effect": "{g:レイザー}が最大に達すると{g:狂戦士}を得る。{g:狂戦士}の持続中、{g:レイザー}は減衰しないが、効果が終わるとすべて失う。", "keywords": {"狂戦士": "攻撃とルーン攻撃がすべてクリティカルヒットになる。10秒間持続する。"}},
+      {"tier": 4, "name": "残酷な評決", "category": "昇天", "cost": 1500, "effect": "{g:レイザー}が最大の間、次の呪文はクリティカルヒットとなり、{g:レイザー}をすべて消費する。", "keywords": {}},
+      {"tier": 4, "name": "出血の果て", "category": "昇天", "cost": 1500, "effect": "{r:出血}中の敵へのクリティカルヒットは、クリティカルダメージが{r:50%}増加する。", "keywords": {}},
+      {"tier": 4, "name": "殺しのリズム", "category": "昇天", "cost": 1500, "effect": "クリティカルヒットは{g:レイザー}を{g:5}消費し、クリティカルダメージを{r:40%}増加させる。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "レイス",
+    "traits": [
+      {"tier": 1, "name": "幻影のリズム", "category": "攻撃", "cost": 150, "effect": "攻撃成功で{g:ミラージュ}を獲得し、コンボの{b:3撃目}ではさらに{g:1}獲得する。", "keywords": {"ミラージュ": "スタックが4以上ある時、回避は4スタックを消費するブリンクになり、その経路上の敵に65%の基礎物理ダメージを与える。ブリンクはパーフェクト回避を発動できる。最大8スタック。"}},
+      {"tier": 1, "name": "畏怖の歩み", "category": "防御", "cost": 250, "effect": "パーフェクト回避で攻撃側に{g:衰弱}を付与する。", "keywords": {"衰弱": "衰弱状態の敵の与ダメージが10秒間15%減少"}},
+      {"tier": 1, "name": "ライトタッチ", "category": "ユーティリティ", "cost": 350, "effect": "重量が{gr:60}未満の間、クリティカル率が{r:10%}増加する。", "keywords": {}},
+      {"tier": 1, "name": "身軽", "category": "防御", "cost": 400, "effect": "体力が{r:90%}を超える間、ダメージが{r:10%}増加する。", "keywords": {}},
+      {"tier": 2, "name": "霊の献納", "category": "ユーティリティ", "cost": 500, "effect": "集中力を{y:25}消費するたびに{g:ミラージュ}を{g:2}獲得する。", "keywords": {"ミラージュ": "スタックが4以上ある時、回避は4スタックを消費するブリンクになり、その経路上の敵に65%の基礎物理ダメージを与える。ブリンクはパーフェクト回避を発動できる。最大8スタック。"}},
+      {"tier": 2, "name": "反撃の影", "category": "防御", "cost": 600, "effect": "パリィで{g:残像}を{g:2}獲得する。", "keywords": {"残像": "次の攻撃のヒットが再度攻撃し、そのダメージの25%を与え、ヒット時効果も再発動する。"}},
+      {"tier": 2, "name": "ゴーストテンポ", "category": "攻撃", "cost": 700, "effect": "攻撃成功{b:5回}ごとに{g:残像}を{g:1}獲得する。", "keywords": {"残像": "次の攻撃のヒットが再度攻撃し、そのダメージの25%を与え、ヒット時効果も再発動する。"}},
+      {"tier": 2, "name": "消失の反撃", "category": "防御", "cost": 800, "effect": "パリィで飛び道具をディフレクトし、{b:3秒間}{g:ブリンク}を獲得する。", "keywords": {"ミラージュ": "スタックが4以上ある時、回避は4スタックを消費するブリンクになり、その経路上の敵に65%の基礎物理ダメージを与える。ブリンクはパーフェクト回避を発動できる。最大8スタック。"}},
+      {"tier": 3, "name": "影の儀式", "category": "攻撃", "cost": 800, "effect": "集中力を{y:100}以上消費する魔法は、{b:8秒間}{g:残像}を得る。", "keywords": {"残像": "次の攻撃のヒットが再度攻撃し、そのダメージの25%を与え、ヒット時効果も再発動する。"}},
+      {"tier": 3, "name": "魂の帳", "category": "ユーティリティ", "cost": 900, "effect": "集中力を{y:50}消費するたびに{b:4秒間}{g:残像}を得る。被弾後、{b:5秒間}集中力獲得量が{y:25%}減少する。", "keywords": {"残像": "次の攻撃のヒットが再度攻撃し、そのダメージの25%を与え、ヒット時効果も再発動する。"}},
+      {"tier": 3, "name": "消身の術", "category": "攻撃", "cost": 1000, "effect": "スキルまたは魔法を発動すると{g:ミラージュ}を{g:8}獲得する。その後{b:8秒間}、{g:ミラージュ}を獲得できない。", "keywords": {"ミラージュ": "スタックが4以上ある時、回避は4スタックを消費するブリンクになり、その経路上の敵に65%の基礎物理ダメージを与える。ブリンクはパーフェクト回避を発動できる。最大8スタック。"}},
+      {"tier": 3, "name": "亡霊の舞", "category": "防御", "cost": 1100, "effect": "パーフェクト回避で{g:ミラージュ}を{g:3}獲得し、{b:3秒間}{g:残像}を得る。", "keywords": {"ミラージュ": "スタックが4以上ある時、回避は4スタックを消費するブリンクになり、その経路上の敵に65%の基礎物理ダメージを与える。ブリンクはパーフェクト回避を発動できる。最大8スタック。", "残像": "次の攻撃のヒットが再度攻撃し、そのダメージの25%を与え、ヒット時効果も再発動する。"}},
+      {"tier": 4, "name": "煙の幻影", "category": "昇天", "cost": 1200, "effect": "{g:ミラージュ}は{g:9}スタックでのみ発動する。{g:ブリンク}の後に、{b:2秒}以内ならコストを消費せずに{g:ブリンク}を続けて使用できる。", "keywords": {}},
+      {"tier": 4, "name": "残響の足音", "category": "昇天", "cost": 1500, "effect": "解放した{g:ミラージュ}の効果時間が{b:10秒}になる。{g:ブリンク}するたびに{b:3秒間}{g:残像}を獲得する。", "keywords": {"残像": "次の攻撃のヒットが再度攻撃し、そのダメージの25%を与え、ヒット時効果も再発動する。"}},
+      {"tier": 4, "name": "ファントムガード", "category": "昇天", "cost": 1500, "effect": "{g:ブリンク}がある間、パリィまたは被弾時に攻撃者の背後へ{g:ブリンク}する。その攻撃のダメージは{b:無効}になるが、{g:ブリンク}をすべて消費する。", "keywords": {}},
+      {"tier": 4, "name": "火種の軌跡", "category": "昇天", "cost": 1500, "effect": "{g:ブリンク}の開始点で炎が爆発し、3ユニット以内の敵に{g:130%の基礎炎熱ダメージ}を与える。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "フロストメイジ",
+    "traits": [
+      {"tier": 1, "name": "微塵に粉砕", "category": "攻撃", "cost": 150, "effect": "与えた{b:フロストのビルドアップ}の{b:50%}ごとに、対象の近くに{g:アイシャード}を1つ生成する。", "keywords": {"アイシャード": "最初に踏み抜いた敵に基本氷ダメージの150%を与える。自分が踏み抜くと消費され、集中力を8回復する。30秒間持続。同時に最大5つ。"}},
+      {"tier": 1, "name": "霧氷のヴェール", "category": "防御", "cost": 250, "effect": "{g:付近}に敵がいない間、スキルの命中で{gr:バリア}を生成する。最大HPの{r:3%}相当で、上限は10%。", "keywords": {"付近": "半径6ユニットの範囲。"}},
+      {"tier": 1, "name": "静寂", "category": "ユーティリティ", "cost": 350, "effect": "状態異常のビルドアップが25%増加する。", "keywords": {}},
+      {"tier": 1, "name": "氷河の残響", "category": "攻撃", "cost": 400, "effect": "{b:凍結}中の敵に呪文が命中すると、対象の近くに{g:アイシャード}を3つ生成する。", "keywords": {"アイシャード": "最初に踏み抜いた敵に基本氷ダメージの150%を与える。自分が踏み抜くと消費され、集中力を8回復する。30秒間持続。同時に最大5つ。"}},
+      {"tier": 2, "name": "フロストトレイル", "category": "防御", "cost": 500, "effect": "パーフェクト回避で、自身の周囲に{g:アイシャード}を2つ生成する。", "keywords": {"アイシャード": "最初に踏み抜いた敵に基本氷ダメージの150%を与える。自分が踏み抜くと消費され、集中力を8回復する。30秒間持続。同時に最大5つ。"}},
+      {"tier": 2, "name": "忍び寄る霜", "category": "攻撃", "cost": 600, "effect": "敵を{b:凍結}させると、足下に{g:ブラックアイス}を1つ生成する。", "keywords": {"ブラックアイス": "その上に立っている間、スタックごとに集中力獲得量が15%増加し、毎秒、敵のフロストのビルドアップに10%が加算される。スタック数に応じて強くなる。20秒間持続。最大3スタック。"}},
+      {"tier": 2, "name": "冬の静穏", "category": "防御", "cost": 700, "effect": "敵を{b:凍結}させると、{y:集中力}を25回復する。", "keywords": {}},
+      {"tier": 2, "name": "氷の規律", "category": "ユーティリティ", "cost": 800, "effect": "{gr:ダメージ耐性}が、{y:最大集中力}75ごとに5%増加する。", "keywords": {}},
+      {"tier": 3, "name": "冬に休息なし", "category": "攻撃", "cost": 900, "effect": "{y:集中力}の消費が50以上の呪文を使用すると、足下に{g:ブラックアイス}を1つ生成する。", "keywords": {"ブラックアイス": "その上に立っている間、スタックごとに集中力獲得量が15%増加し、毎秒、敵のフロストのビルドアップに10%が加算される。スタック数に応じて強くなる。20秒間持続。最大3スタック。"}},
+      {"tier": 3, "name": "シャードストーム", "category": "攻撃", "cost": 1000, "effect": "与えた{b:フロストのビルドアップ}の{b:33%}ごとに、対象の近くに{g:アイシャード}を1つ生成する。呪文の命中でも{g:アイシャード}を1つ生成する。", "keywords": {"アイシャード": "最初に踏み抜いた敵に基本氷ダメージの150%を与える。自分が踏み抜くと消費され、集中力を8回復する。30秒間持続。同時に最大5つ。"}},
+      {"tier": 3, "name": "氷河の蓄え", "category": "ユーティリティ", "cost": 1100, "effect": "{y:集中力}を25消費するたびに、自身の周囲に{g:アイシャード}を1つ生成する。呪文の{y:集中力消費量}が{r:10%}増加する。", "keywords": {"アイシャード": "最初に踏み抜いた敵に基本氷ダメージの150%を与える。自分が踏み抜くと消費され、集中力を8回復する。30秒間持続。同時に最大5つ。"}},
+      {"tier": 3, "name": "冬の心臓", "category": "防御", "cost": 1150, "effect": "{y:集中力}が、受けるダメージの最大25%を肩代わりする。{y:集中力獲得量}が{r:20%}減少する。", "keywords": {}},
+      {"tier": 4, "name": "永冬", "category": "防御", "cost": 1200, "effect": "戦闘中、攻撃を受けずに4秒ごとに、足下に{g:ブラックアイス}を1つ生成する。攻撃を受けると、{g:ブラックアイス}がすべて消滅する。", "keywords": {"ブラックアイス": "その上に立っている間、スタックごとに集中力獲得量が15%増加し、毎秒、敵のフロストのビルドアップに10%が加算される。スタック数に応じて強くなる。20秒間持続。最大3スタック。"}},
+      {"tier": 4, "name": "霧氷の収穫", "category": "昇天", "cost": 1500, "effect": "{g:アイシャード}を消費すると、{g:フロストプレート}も1つ得る。", "keywords": {"フロストプレート": "スタック1つにつき、氷ダメージが3%、ダメージ耐性が5%増加する。攻撃を受けると全スタックが消える。最大6スタック。"}},
+      {"tier": 4, "name": "フロストバースト", "category": "昇天", "cost": 1500, "effect": "敵が自身の{g:アイシャード}を踏みつけると、より大きな爆発が発生し、巻き込まれた敵に{b:基本氷ダメージの225%}を与える。", "keywords": {}},
+      {"tier": 4, "name": "薄氷", "category": "昇天", "cost": 1500, "effect": "{g:ブラックアイス}1スタックにつき、その上にいる敵に毎秒{b:氷ダメージの20%}を与える。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "疫病持ち",
+    "traits": [
+      {"tier": 1, "name": "潜伏期間", "category": "攻撃", "cost": 150, "effect": "自分が付与した{p:感染のビルドアップ}{p:20%}ごとに{g:疾患}を1獲得する。", "keywords": {"疾患": "スタック1つにつき、回復効率が3%増加し、ダメージ耐性が1%増加する。各スタックは6秒間持続する。最大10スタック。"}},
+      {"tier": 1, "name": "疫病の仮面", "category": "防御", "cost": 250, "effect": "{p:感染}した敵に攻撃を当てると、戦闘終了までの間{r:最大体力}が{r:2%}増加する。両手武器なら{r:3%}増加する。上限は5スタック。", "keywords": {}},
+      {"tier": 1, "name": "開かれた静脈", "category": "ユーティリティ", "cost": 350, "effect": "スキルのダメージが20%増加し、{g:疾患}を1付与する。ただし{r:最大体力}の{r:2%}を消費する。", "keywords": {"疾患": "スタック1つにつき、回復効率が3%増加し、ダメージ耐性が1%増加する。各スタックは6秒間持続する。最大10スタック。"}},
+      {"tier": 1, "name": "エピデミック", "category": "攻撃", "cost": 400, "effect": "敵を{p:感染}させると{g:ペストラット}を1体獲得する。", "keywords": {"ペストラット": "呪文がペストラットを2秒ごとに1体解き放つ。それぞれが敵に飛び掛かって爆発し、基本疫病ダメージの250%を与える。爆弾としてカウントされる。最大5スタック。"}},
+      {"tier": 2, "name": "隔離", "category": "防御", "cost": 500, "effect": "{g:付近}に敵がいない間、呪文を当てるたびに{g:疾患}を3獲得する。", "keywords": {"疾患": "スタック1つにつき、回復効率が3%増加し、ダメージ耐性が1%増加する。各スタックは6秒間持続する。最大10スタック。", "付近": "半径6ユニットの範囲。"}},
+      {"tier": 2, "name": "疫病の口づけ", "category": "ユーティリティ", "cost": 1000, "effect": "自分の攻撃を当てた{p:感染}した敵は、その{p:感染}が続く限り{g:衰弱}状態になる。", "keywords": {"衰弱": "衰弱状態の敵の与ダメージが10秒間15%減少"}},
+      {"tier": 2, "name": "狂犬病", "category": "攻撃", "cost": 800, "effect": "{y:集中力}を50以上消費する呪文を当てると、対象の{p:感染}を消費して{g:狂犬}を付与する。", "keywords": {"狂犬": "ダメージが20%増加するが、ダメージ耐性が10%低下する。10秒間持続する。"}},
+      {"tier": 2, "name": "保菌者", "category": "防御", "cost": 900, "effect": "{r:最大体力}を{r:10%}失うごとに{g:ペストラット}を1体獲得する。", "keywords": {"ペストラット": "呪文がペストラットを2秒ごとに1体解き放つ。それぞれが敵に飛び掛かって爆発し、基本疫病ダメージの250%を与える。爆弾としてカウントされる。最大5スタック。"}},
+      {"tier": 3, "name": "貪食", "category": "ユーティリティ", "cost": 700, "effect": "{p:感染}した敵と戦闘している間、6秒ごとに{g:癒し}を1獲得する。", "keywords": {"癒し": "2秒ごとに、最大体力の5%を回復する。最大9スタック。"}},
+      {"tier": 3, "name": "食事の時間", "category": "攻撃", "cost": 1100, "effect": "呪文が{g:ペストラット}を2体生み出す。ただし{r:最大体力}の{r:15%}を消費する。", "keywords": {"ペストラット": "呪文がペストラットを2秒ごとに1体解き放つ。それぞれが敵に飛び掛かって爆発し、基本疫病ダメージの250%を与える。爆弾としてカウントされる。最大5スタック。"}},
+      {"tier": 3, "name": "悪血", "category": "防御", "cost": 1150, "effect": "呪文が{g:疾患}を5付与するが、{r:最大体力}の{r:10%}を消費する。", "keywords": {"疾患": "スタック1つにつき、回復効率が3%増加し、ダメージ耐性が1%増加する。各スタックは6秒間持続する。最大10スタック。"}},
+      {"tier": 3, "name": "放血", "category": "防御", "cost": 1150, "effect": "{y:集中力コスト}が15%減少する。呪文は{r:最大体力}の{r:8%}を消費する。", "keywords": {}},
+      {"tier": 4, "name": "アウトブレイク", "category": "昇天", "cost": 1200, "effect": "{g:疾患}が最大の間、呪文によって6秒間アウトブレイクが発生する。{g:付近}に敵がいる限り、アウトブレイクは毎秒{g:疾患}を2消費して{p:基本疫病ダメージの80%}を与える。ただし{r:最大体力}の{r:2%}を消費する。", "keywords": {"付近": "半径6ユニットの範囲。"}},
+      {"tier": 4, "name": "鼠の王", "category": "昇天", "cost": 1500, "effect": "放った{g:ペストラット}2体ごとに、追加で{g:ペストラット}を1体生み出す。", "keywords": {}},
+      {"tier": 4, "name": "病は膿む", "category": "昇天", "cost": 1500, "effect": "{g:疾患}が最大の間、{r:吸血}が{r:10%}増加し、ダメージが20%増加する。ただし{gr:ダメージ耐性}が{r:25%}低下する。", "keywords": {}},
+      {"tier": 4, "name": "零号患者", "category": "昇天", "cost": 1500, "effect": "{g:疾患}が最大の間、次に呪文を当てると{g:疾患}をすべて消費して、対象に6秒間{p:壊死}を付与する。{p:壊死}は毎秒、対象の{r:体力}の{r:6%}に相当する{p:疫病ダメージ}を与える。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "パイロマンサー",
+    "traits": [
+      {"tier": 1, "name": "焚き付け", "category": "攻撃", "cost": 150, "effect": "{o:燃焼}状態の敵1体につき、1秒ごとに{g:烙印}を1獲得する。", "keywords": {"烙印": "スタックごとに継続ダメージが10%、状態異常のビルドアップが8%増加する。戦闘が終了すると失われる。最大5スタック。"}},
+      {"tier": 1, "name": "残り火の守り", "category": "防御", "cost": null, "effect": "敵を{o:燃焼}させると、{r:最大体力}の{r:10%}に相当する{gr:バリア}を入手する。", "keywords": {}},
+      {"tier": 1, "name": "野火", "category": "ユーティリティ", "cost": 350, "effect": "継続ダメージが20%増加する。", "keywords": {}},
+      {"tier": 1, "name": "発火", "category": "攻撃", "cost": 500, "effect": "敵を{o:燃焼}させると、その敵に{g:熱気の爆発}を発生させる。", "keywords": {"熱気": "スタック1つにつき、炎熱ダメージが4%増加し、集中力コストが2%増加する。5スタックで、次の呪文のヒットが全スタックを消費して熱気の爆発を放ち、当たった敵に基本炎熱ダメージの175%を与える。最大5スタック。"}},
+      {"tier": 2, "name": "熱波", "category": "防御", "cost": 600, "effect": "{g:付近}に敵がいない間、呪文の命中で{g:熱気}を2獲得する。", "keywords": {"熱気": "スタック1つにつき、炎熱ダメージが4%増加し、集中力コストが2%増加する。5スタックで、次の呪文のヒットが全スタックを消費して熱気の爆発を放ち、当たった敵に基本炎熱ダメージの175%を与える。最大5スタック。", "付近": "半径6ユニットの範囲。"}},
+      {"tier": 2, "name": "煽火", "category": "攻撃", "cost": 700, "effect": "敵を{o:燃焼}させると、その{o:燃焼}が終わるまで{g:脆弱}を付与する。", "keywords": {"脆弱": "8秒間、対象があらゆる攻撃から受けるダメージが15%増加"}},
+      {"tier": 2, "name": "ふいご", "category": "ユーティリティ", "cost": 800, "effect": "スキルの使用で{g:熱気}を1獲得する。", "keywords": {"熱気": "スタック1つにつき、炎熱ダメージが4%増加し、集中力コストが2%増加する。5スタックで、次の呪文のヒットが全スタックを消費して熱気の爆発を放ち、当たった敵に基本炎熱ダメージの175%を与える。最大5スタック。"}},
+      {"tier": 2, "name": "不死鳥の炎", "category": "ユーティリティ", "cost": 800, "effect": "{o:燃焼}状態の敵により、5秒ごとに{y:集中力}を10回復する。", "keywords": {}},
+      {"tier": 3, "name": "灰に還れ", "category": "ユーティリティ", "cost": 900, "effect": "あなたの{o:燃焼}によって5秒以内に敵が死ぬ場合、代わりにその敵は即死する。これにより{y:集中力}を25回復し、{g:熱気の爆発}を発生させる。", "keywords": {"熱気": "スタック1つにつき、炎熱ダメージが4%増加し、集中力コストが2%増加する。5スタックで、次の呪文のヒットが全スタックを消費して熱気の爆発を放ち、当たった敵に基本炎熱ダメージの175%を与える。最大5スタック。"}},
+      {"tier": 3, "name": "常燃", "category": "攻撃", "cost": 1000, "effect": "自分が付与した{o:燃焼のビルドアップ}の{o:20%}ごとに、{g:烙印}を1獲得する。", "keywords": {"烙印": "スタックごとに継続ダメージが10%、状態異常のビルドアップが8%増加する。戦闘が終了すると失われる。最大5スタック。"}},
+      {"tier": 3, "name": "見張り火", "category": "防御", "cost": 1100, "effect": "自身を{o:燃焼}させると、{g:烙印}が最大になる。スキルは自分の{o:燃焼のビルドアップ}に{o:20%}を加算する。", "keywords": {"烙印": "スタックごとに継続ダメージが10%、状態異常のビルドアップが8%増加する。戦闘が終了すると失われる。最大5スタック。"}},
+      {"tier": 3, "name": "獄火の儀式", "category": "攻撃", "cost": 1100, "effect": "呪文の命中で{g:熱気}を1獲得する。{o:燃焼}状態の敵に対しては3獲得する。", "keywords": {"熱気": "スタック1つにつき、炎熱ダメージが4%増加し、集中力コストが2%増加する。5スタックで、次の呪文のヒットが全スタックを消費して熱気の爆発を放ち、当たった敵に基本炎熱ダメージの175%を与える。最大5スタック。"}},
+      {"tier": 4, "name": "永遠の炉", "category": "防御", "cost": 1200, "effect": "戦闘中、1秒ごとに{g:熱気}を1獲得するが、{o:燃焼のビルドアップ}に{o:10%}が加算される。呪文は自分のビルドアップをすべて消去する。", "keywords": {"熱気": "スタック1つにつき、炎熱ダメージが4%増加し、集中力コストが2%増加する。5スタックで、次の呪文のヒットが全スタックを消費して熱気の爆発を放ち、当たった敵に基本炎熱ダメージの175%を与える。最大5スタック。"}},
+      {"tier": 4, "name": "太陽の威光", "category": "昇天", "cost": 1500, "effect": "{g:熱気}の上限が5上昇する。5スタックを超える間、呪文は{g:熱気の爆発}を発生させ、消費するスタックは1のみになる。", "keywords": {}},
+      {"tier": 4, "name": "燃え殻の軌跡", "category": "昇天", "cost": 1500, "effect": "{g:烙印}を5スタック溜めている間、{o:燃焼}状態の敵は炎の軌跡を残す。軌跡内の敵は1秒ごとに{o:基本炎熱ダメージの25%}を受ける。", "keywords": {}},
+      {"tier": 4, "name": "蒼炎", "category": "昇天", "cost": 1500, "effect": "{g:烙印}が最大の間、あなたの{o:燃焼}は青く変化し、ダメージが100%増加する。{o:燃焼}状態の間、{o:炎熱ダメージ}が{o:20%}増加する。", "keywords": {}}
+    ]
+  },
+  {
+    "class_name": "ストームブリンガー",
+    "traits": [
+      {"tier": 1, "name": "導体", "category": "攻撃", "cost": 150, "effect": "{y:感電のビルドアップ}を{y:100%}付与するごとに{g:テンペストスフィア}を1獲得", "keywords": {"テンペストスフィア": "スフィア1つにつき、クリティカル率が5%、クリティカルダメージが8%増加する。呪文を命中させるとすべてのスフィアが対象へ放たれ、それぞれが100%の雷ダメージを与える。同時に最大3つまで。"}},
+      {"tier": 1, "name": "絶縁", "category": "防御", "cost": 250, "effect": "敵に{y:ショック}を付与すると、{r:最大体力}の{r:5%}分の{gr:バリア}を張る(最大10%)。", "keywords": {}},
+      {"tier": 1, "name": "生きた電線", "category": "ユーティリティ", "cost": 350, "effect": "スキルの命中で{y:集中力}を5回復する。", "keywords": {}},
+      {"tier": 1, "name": "弧の歩み", "category": "攻撃", "cost": 400, "effect": "スキルの命中で{g:サージ}を3獲得する。", "keywords": {"サージ": "スタック1つにつき、雷ダメージが1%増加し、移動速度が0.5%増加する。攻撃を受けるか攻撃を受け止めると7スタック減少する。最大20スタック。"}},
+      {"tier": 2, "name": "雷鳴", "category": "攻撃", "cost": 600, "effect": "敵に{y:ショック}を付与すると{g:サージ}を8獲得する。", "keywords": {"サージ": "スタック1つにつき、雷ダメージが1%増加し、移動速度が0.5%増加する。攻撃を受けるか攻撃を受け止めると7スタック減少する。最大20スタック。"}},
+      {"tier": 2, "name": "アースロッド", "category": "防御", "cost": 700, "effect": "敵に{y:ショック}を付与すると、その敵に{g:衰弱}を付与する。", "keywords": {"衰弱": "衰弱状態の敵の与ダメージが10秒間15%減少"}},
+      {"tier": 2, "name": "コンデンサー", "category": "ユーティリティ", "cost": 700, "effect": "呪文で{y:集中力}を50消費するたびに{g:テンペストスフィア}を1獲得する。", "keywords": {"テンペストスフィア": "スフィア1つにつき、クリティカル率が5%、クリティカルダメージが8%増加する。呪文を命中させるとすべてのスフィアが対象へ放たれ、それぞれが100%の雷ダメージを与える。同時に最大3つまで。"}},
+      {"tier": 2, "name": "レイザーの疾風", "category": "ユーティリティ", "cost": 900, "effect": "敵に{g:アフリクション}を発動させると{g:レイザー}を6獲得", "keywords": {"レイザー": "スタック1つにつきクリティカル率が1%上昇。最大20スタック。一定時間新たなスタックを獲得しないと、スタックは急速に減少する。"}},
+      {"tier": 3, "name": "フラッシュポイント", "category": "攻撃", "cost": 1000, "effect": "クリティカルヒットで{g:サージ}を7獲得する。", "keywords": {"サージ": "スタック1つにつき、雷ダメージが1%増加し、移動速度が0.5%増加する。攻撃を受けるか攻撃を受け止めると7スタック減少する。最大20スタック。"}},
+      {"tier": 3, "name": "嵐の冠", "category": "攻撃", "cost": 1100, "effect": "{y:集中力}が100を超えるあいだ、呪文の命中とクリティカルヒット、および自分が付与した{y:雷属性のビルドアップ}{y:100%}ごとに{g:テンペストスフィア}を1獲得する。", "keywords": {"テンペストスフィア": "スフィア1つにつき、クリティカル率が5%、クリティカルダメージが8%増加する。呪文を命中させるとすべてのスフィアが対象へ放たれ、それぞれが100%の雷ダメージを与える。同時に最大3つまで。"}},
+      {"tier": 3, "name": "嵐慣れた者", "category": "ユーティリティ", "cost": 1150, "effect": "攻撃の命中で{g:サージ}を2、両手武器なら4獲得する。被弾するかブロックで攻撃を受けると失われるスタック数は2のみだが、{g:サージ}のボーナスは半分になる。", "keywords": {"サージ": "スタック1つにつき、雷ダメージが0.5%、移動速度が0.25%増加する。攻撃を受けるかブロックするとスタックが2失われる。最大20スタック。"}},
+      {"tier": 3, "name": "嵐の前の静けさ", "category": "防御", "cost": 1200, "effect": "呪文の命中が遠くの敵に当たると{g:サージ}を10獲得する。被弾するかブロックで攻撃を受けると、{g:サージ}がすべて失われる。", "keywords": {"サージ": "スタック1つにつき、雷ダメージが1%増加し、移動速度が0.5%増加する。攻撃を受けるか攻撃を受け止めると7スタック減少する。最大20スタック。"}},
+      {"tier": 4, "name": "暴風の導管", "category": "昇天", "cost": 1200, "effect": "呪文の発動時に{g:テンペストスフィア}を消費しなくなる。", "keywords": {}},
+      {"tier": 4, "name": "嵐の目", "category": "昇天", "cost": 1500, "effect": "呪文では{g:テンペストスフィア}が放出されなくなる。{g:テンペストスフィア}が3つになると8秒間あなたの周囲を周回し、それぞれが20%ダメージを与える。", "keywords": {}},
+      {"tier": 4, "name": "ストームコーラー", "category": "昇天", "cost": 1500, "effect": "{g:テンペストスフィア}は最大5個までスタックし、{g:3個以上の時のみ消費される}。消費するとヒットした敵の足元に{g:打たれし大地}を生成し、範囲内の敵に継続的な{y:感電ダメージ}を与える", "keywords": {"落雷の地": "内部にいる敵に毎秒75%の雷ダメージを与える。継続ダメージとしてカウントされる。新しく生成すると、既にある有効なものの持続時間が延長される。"}},
+      {"tier": 4, "name": "オーバークロック", "category": "昇天", "cost": 1500, "effect": "{g:サージ}が最大のあいだ、{y:雷属性のビルドアップ}が100%上昇する。", "keywords": {}}
+    ]
+  }
+];
+
+const FACTIONS = [
+  {
+    name: "生の神の家", cls: "f-life",
+    classes: [
+      { name: "クレリック", tags: ["聖域", "連祷", "義の炎"], desc: "支援に特化した聖なる戦士。神聖魔法で仲間を回復し、敵に天罰を下す。" },
+      { name: "クルセイダー", tags: ["落雷の地", "アークチャージ", "雷エンチャントストライク"], desc: "巨大なグレートハンマーを振るい、悪を討つ神聖なる戦士。" },
+      { name: "モンク", tags: ["コンボ", "気流", "脆弱"], desc: "スタミナと集中力を組み合わせ、強力な精神の一撃を放つ武術家。" },
+      { name: "パラディン", tags: ["オーバーパワー", "義の炎", "炎熱エンチャントストライク"], desc: "聖光のハンマーを振るう戦士/守護者。" }
+    ]
+  },
+  {
+    name: "狩人ギルド", cls: "f-hunter",
+    classes: [
+      { name: "アーチャー", tags: ["絆", "レイザー", "クイック"], desc: "頼れる相棒を従え、獲物を静かに忍び寄る、弓を操る俊敏な狩人。" },
+      { name: "バーバリアン", tags: ["原始の強打", "獰猛"], desc: "荒々しい肉体を誇る獰猛な戦士。巨大な棍棒を振るい、敵陣を打ち砕く。" },
+      { name: "バーサーカー", tags: ["回復可能なHP", "レイジ", "熱情"], desc: "傷を負うほど真価を発揮する。受けたダメージは回復可能なHPとなり、力を引き出す。" },
+      { name: "マローダー", tags: ["氷エンチャントストライク", "フロストプレート", "獰猛"], desc: "至近距離でのコンボと氷の力を組み合わせた戦士系クラス。" }
+    ]
+  },
+  {
+    name: "サクラメント衛兵隊", cls: "f-guard",
+    classes: [
+      { name: "ドラグーン", tags: ["ストームランス", "槍の間合い", "気流"], desc: "信仰力による跳躍で守りを貫く、しなやかな槍兵。" },
+      { name: "ガーディアン", tags: ["イージス", "バリア", "蓄積ダメージ"], desc: "直剣と盾を操るバランス型の戦士。攻防の連携に長ける。" },
+      { name: "騎士", tags: ["不屈", "バスティオン", "脆弱"], desc: "巨大な両手持ちの大剣を振るう、不屈の勇士。" },
+      { name: "センチネル", tags: ["警戒", "霊刃", "要塞"], desc: "長いリーチと巧みな薙ぎ払いを組み合わせ、戦場を制するポールアームの達人。" }
+    ]
+  },
+  {
+    name: "スカットラー", cls: "f-scuttle",
+    classes: [
+      { name: "ブルート", tags: ["甲殻", "報復", "棘"], desc: "回避と積極的なスタミナ消費、反撃ダメージを得意とする喧嘩屋。" },
+      { name: "カットスロート", tags: ["セイバー", "ポケット爆弾", "レイザー"], desc: "スピードと爆弾、消耗品を駆使して戦う俊敏な剣士。" },
+      { name: "フェンサー", tags: ["反撃", "イージス", "脆弱"], desc: "素早く正確な突きと俊敏な足さばきに長けた、優雅な決闘者。" },
+      { name: "軍団長", tags: ["血欲", "血塊", "脆弱"], desc: "敵を出血させて死に至らしめ、流れ出たものを飲み干す狂戦士。" }
+    ]
+  },
+  {
+    name: "断たれた手", cls: "f-hand",
+    classes: [
+      { name: "アサシン", tags: ["審判", "隠密", "殺し屋の本能"], desc: "潜伏、暗殺、不意打ちを極めた影の暗殺者。" },
+      { name: "ハービンジャー", tags: ["魂", "ペスティレンス", "収穫"], desc: "鎌を振るう闇のハービンジャー。死霊の呪文と不浄なる熱情を融合させる。" },
+      { name: "ローグ", tags: ["レイザー", "マリス", "狂戦士"], desc: "軽装で素早く、クリティカルと出血を操る二刀流の戦士。" },
+      { name: "レイス", tags: ["ミラージュ", "残像"], desc: "忍術の幻影と機敏な斬撃を駆使する、素早い忍び。" }
+    ]
+  },
+  {
+    name: "沈黙せし者", cls: "f-silent",
+    classes: [
+      { name: "フロストメイジ", tags: ["アイシャード", "ブラックアイス", "凍結"], desc: "冷気を操るメイジ。敵を凍結させ、冷やし、粉砕する。" },
+      { name: "疫病持ち", tags: ["疾患", "ペストラット", "感染"], desc: "病を撒き散らし、その只中に立つ疫病の使い手。" },
+      { name: "パイロマンサー", tags: ["烙印", "熱気", "燃焼"], desc: "炎を軸とするメイジ系クラス。敵を炎上させ、燃焼を重ね、爆発を引き起こす。" },
+      { name: "ストームブリンガー", tags: ["テンペストスフィア", "サージ", "ショック"], desc: "雷に特化したメイジ。連鎖効果を伴う、素早く変化に富んだ戦闘を展開する。" }
+    ]
+  }
+];
+
+const SLOT_DEFS = [
+  { key: "atk1", label: "攻撃スロット 1", cat: "攻撃", cls: "slot-atk", badge: "badge-atk" },
+  { key: "atk2", label: "攻撃スロット 2", cat: "攻撃", cls: "slot-atk", badge: "badge-atk" },
+  { key: "def1", label: "防御スロット 1", cat: "防御", cls: "slot-def", badge: "badge-def" },
+  { key: "def2", label: "防御スロット 2", cat: "防御", cls: "slot-def", badge: "badge-def" },
+  { key: "uti1", label: "ユーティリティ枠", cat: "ユーティリティ", cls: "slot-uti", badge: "badge-uti" },
+  { key: "asc1", label: "昇天スロット", cat: "昇天", cls: "slot-asc", badge: "badge-asc" }
+];
+
+const ELEMENTAL_REF = [
+  { name: "炎熱ダメージ", effect: "{o:炎熱}ダメージは、持続ダメージを与えます。" },
+  { name: "凍結ダメージ", effect: "{b:凍結}ダメージは、一時的に身動き不能にします。物理ダメージで凍結が解けます。" },
+  { name: "電撃ダメージ", effect: "{y:電撃}ダメージは、複数の目標にチェイン攻撃を与えます。" },
+  { name: "感染", effect: "{p:感染}は一時的に攻撃者にHP吸収を付与します。" },
+  { name: "出血", effect: "{r:出血}は敵が動くとダメージを与えます。" },
+  { name: "燃焼 (複合)", effect: "{g:燃焼} - 感染状態の対象が火ダメージを受けると、火で受けるダメージが増加する。" },
+  { name: "過充電 (複合)", effect: "{g:過充電} - 燃えている対象に電撃ダメージを与えると、強力な雷の範囲攻撃が発生する。" },
+  { name: "腐敗 (複合)", effect: "{g:腐敗} - 出血状態の対象が疫病ダメージを受けると、ビルドアップの回復速度が遅くなる。" }
+];
+
+const COLOR_MAP = {
+  g: "#d8b365", r: "#e06c6c", b: "#6fa8dc", y: "#e5c07b",
+  gr: "#a0a0a0", grn: "#82c985", o: "#e08244", p: "#a678d3",
+  t: "#77b5a9", g2: "#d4a259", r2: "#c9655b", y2: "#d9c15b",
+  gr2: "#6db388", o2: "#c78d52"
+};
+
+function expandTags(str) {
+  if (!str) return "";
+  return String(str).replace(/\{([a-z0-9]+):([^}]+)\}/g, (_, code, txt) => {
+    const col = COLOR_MAP[code] || "#d8b365";
+    return `<span style="color:${col}">${txt}</span>`;
+  });
+}
+
+let classDataMap = {};
+let selectedClass = "クレリック";
+let allClassesMode = false;
+let filterCat = "ALL";
+let filterTag = "ALL";
+let inspectedTrait = null;
+let builds = [];
+let activeBuildIdx = 0;
+
+function init() {
+  for (const clsObj of EMBEDDED_CLASSES) {
+    classDataMap[clsObj.class_name] = clsObj.traits.map(t => {
+      const expandedKw = {};
+      if (t.keywords) {
+        for (const [k, v] of Object.entries(t.keywords)) {
+          expandedKw[k] = expandTags(v);
+        }
+      }
+      return {
+        ...t,
+        class_name: clsObj.class_name,
+        effect: expandTags(t.effect),
+        keywords: expandedKw
+      };
+    });
+  }
+
+  try {
+    const savedBuilds = localStorage.getItem("nrftw_builds_v1");
+    if (savedBuilds) builds = JSON.parse(savedBuilds);
+  } catch (e) {}
+
+  if (!builds || builds.length === 0) {
+    builds = [{ name: "ビルド 1", slots: { atk1: null, atk2: null, def1: null, def2: null, uti1: null, asc1: null } }];
+  }
+
+  renderBuildTabs();
+  renderSlots();
+  renderFactions();
+  renderClassBanner();
+  renderTraits();
+  renderElementalRef();
+}
+
+function saveBuilds() {
+  try { localStorage.setItem("nrftw_builds_v1", JSON.stringify(builds)); } catch (e) {}
+}
+
+function renameCurrentBuild() {
+  const b = builds[activeBuildIdx];
+  const newName = prompt("ビルド名を入力してください:", b.name);
+  if (newName && newName.trim()) {
+    builds[activeBuildIdx].name = newName.trim();
+    saveBuilds();
+    renderBuildTabs();
+  }
+}
+
+function renderBuildTabs() {
+  const bar = document.getElementById("buildTabsBar");
+  bar.innerHTML = "";
+  builds.forEach((b, idx) => {
+    const tab = document.createElement("div");
+    tab.className = "build-tab" + (idx === activeBuildIdx ? " active" : "");
+    tab.textContent = b.name;
+    tab.onclick = () => { activeBuildIdx = idx; renderBuildTabs(); renderSlots(); renderTraits(); };
+    bar.appendChild(tab);
+  });
+
+  const renameBtn = document.createElement("button");
+  renameBtn.className = "btn";
+  renameBtn.textContent = "✎ 名前変更";
+  renameBtn.onclick = renameCurrentBuild;
+  bar.appendChild(renameBtn);
+
+  const addBtn = document.createElement("button");
+  addBtn.className = "btn btn-primary";
+  addBtn.textContent = "+ 新規";
+  addBtn.onclick = () => {
+    builds.push({
+      name: `ビルド ${builds.length + 1}`,
+      slots: { atk1: null, atk2: null, def1: null, def2: null, uti1: null, asc1: null }
+    });
+    activeBuildIdx = builds.length - 1;
+    saveBuilds();
+    renderBuildTabs();
+    renderSlots();
+    renderTraits();
+  };
+  bar.appendChild(addBtn);
+
+  if (builds.length > 1) {
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn btn-danger";
+    delBtn.textContent = "削除";
+    delBtn.onclick = () => {
+      if (!confirm(`「${builds[activeBuildIdx].name}」を削除しますか？`)) return;
+      builds.splice(activeBuildIdx, 1);
+      activeBuildIdx = Math.max(0, activeBuildIdx - 1);
+      saveBuilds();
+      renderBuildTabs();
+      renderSlots();
+      renderTraits();
+    };
+    bar.appendChild(delBtn);
+  }
+}
+
+function renderSlots() {
+  const container = document.getElementById("slotsContainer");
+  const current = builds[activeBuildIdx];
+  container.innerHTML = "";
+
+  SLOT_DEFS.forEach(s => {
+    const trait = current.slots[s.key];
+    const box = document.createElement("div");
+    box.className = `slot-box ${s.cls}`;
+    if (trait) {
+      box.innerHTML = `
+        <div class="slot-header">
+          <span class="${s.badge}">${s.label}</span>
+          <button class="slot-remove" onclick="event.stopPropagation(); unequipSlot('${s.key}')">外す</button>
+        </div>
+        <div class="slot-trait-name">${escapeHtml(trait.name)}</div>
+        <div class="slot-trait-class">${escapeHtml(trait.class_name)} / Tier ${trait.tier}</div>
+      `;
+      box.onclick = () => { inspectTrait(trait, true); };
+    } else {
+      box.innerHTML = `
+        <div class="slot-header"><span class="${s.badge}">${s.label}</span></div>
+        <div class="slot-empty">未装備（タップで${s.cat}枠を表示）</div>
+      `;
+      box.onclick = () => setCatFilterByName(s.cat);
+    }
+    container.appendChild(box);
+  });
+
+  renderActiveSummary();
+}
+
+function equipToSpecificSlot(slotKey, trait) {
+  const current = builds[activeBuildIdx];
+  // Remove if already equipped in another slot
+  for (const s of SLOT_DEFS) {
+    if (current.slots[s.key] && current.slots[s.key].name === trait.name && current.slots[s.key].class_name === trait.class_name) {
+      current.slots[s.key] = null;
+    }
+  }
+  current.slots[slotKey] = trait;
+  saveBuilds();
+  renderSlots();
+  renderTraits();
+  inspectTrait(trait, false);
+}
+
+function equipTraitAuto(trait) {
+  const current = builds[activeBuildIdx];
+  for (const s of SLOT_DEFS) {
+    if (current.slots[s.key] && current.slots[s.key].name === trait.name && current.slots[s.key].class_name === trait.class_name) {
+      current.slots[s.key] = null;
+      saveBuilds();
+      renderSlots();
+      renderTraits();
+      inspectTrait(trait, false);
+      return;
+    }
+  }
+  const matching = SLOT_DEFS.filter(s => s.cat === trait.category);
+  if (matching.length === 0) return;
+  const target = matching.find(s => !current.slots[s.key]) || matching[0];
+  current.slots[target.key] = trait;
+  saveBuilds();
+  renderSlots();
+  renderTraits();
+  inspectTrait(trait, false);
+}
+
+function unequipSlot(slotKey) {
+  builds[activeBuildIdx].slots[slotKey] = null;
+  saveBuilds();
+  renderSlots();
+  renderTraits();
+  if (inspectedTrait) inspectTrait(inspectedTrait, false);
+}
+
+function clearCurrentSlots() {
+  builds[activeBuildIdx].slots = { atk1: null, atk2: null, def1: null, def2: null, uti1: null, asc1: null };
+  saveBuilds();
+  renderSlots();
+  renderTraits();
+}
+
+function renderActiveSummary() {
+  const box = document.getElementById("activeSummary");
+  const current = builds[activeBuildIdx];
+  const equipped = SLOT_DEFS.map(s => ({ slot: s, trait: current.slots[s.key] })).filter(x => x.trait);
+
+  if (equipped.length === 0) {
+    box.innerHTML = `<p style="font-size:0.78rem;color:var(--text-muted);">特性を装備すると、ここに発動効果の一覧が表示されます。</p>`;
+    return;
+  }
+
+  box.innerHTML = equipped.map(({ slot, trait }) => `
+    <div class="summary-item">
+      <div class="summary-item-title">
+        <span class="${slot.badge}">[${slot.label}]</span> ${escapeHtml(trait.name)}
+        <span style="font-size:0.7rem;color:var(--text-muted);">(${escapeHtml(trait.class_name)})</span>
+      </div>
+      <div style="color:#d6d3ca;">${trait.effect}</div>
+    </div>
+  `).join("");
+}
+
+function renderFactions() {
+  const grid = document.getElementById("factionsGrid");
+  grid.innerHTML = "";
+  FACTIONS.forEach(f => {
+    const col = document.createElement("div");
+    col.className = `faction-col ${f.cls}`;
+    col.innerHTML = `<div class="faction-header">${escapeHtml(f.name)}</div>`;
+    f.classes.forEach(c => {
+      const btn = document.createElement("button");
+      btn.className = "class-btn" + (!allClassesMode && selectedClass === c.name ? " active" : "");
+      btn.textContent = c.name;
+      btn.onclick = () => selectClass(c.name);
+      col.appendChild(btn);
+    });
+    grid.appendChild(col);
+  });
+}
+
+function selectClass(cName) {
+  selectedClass = cName;
+  allClassesMode = false;
+  document.getElementById("allClassesToggle").textContent = "全クラス横断検索: OFF";
+  document.getElementById("allClassesToggle").classList.remove("btn-primary");
+  renderFactions();
+  renderClassBanner();
+  renderTraits();
+}
+
+function toggleAllClassesSearch() {
+  allClassesMode = !allClassesMode;
+  const btn = document.getElementById("allClassesToggle");
+  btn.textContent = allClassesMode ? "全クラス横断検索: ON" : "全クラス横断検索: OFF";
+  btn.classList.toggle("btn-primary", allClassesMode);
+  renderFactions();
+  renderClassBanner();
+  renderTraits();
+}
+
+function renderClassBanner() {
+  const banner = document.getElementById("classInfoBanner");
+  if (allClassesMode) {
+    banner.innerHTML = `<div><strong>全クラス横断モード</strong> <span class="class-desc">— 全24クラス・384特性から条件検索中</span></div>`;
+    return;
+  }
+  let found = null;
+  for (const f of FACTIONS) {
+    const c = f.classes.find(x => x.name === selectedClass);
+    if (c) { found = { ...c, faction: f.name }; break; }
+  }
+  if (!found) { banner.innerHTML = ""; return; }
+  const tagsHtml = found.tags.map(t => `<span class="index-tag">${escapeHtml(t)}</span>`).join("");
+  banner.innerHTML = `
+    <div>
+      <strong style="color:var(--accent-gold);font-size:0.95rem;">${escapeHtml(found.name)}</strong>
+      <span style="font-size:0.75rem;color:var(--text-muted);margin-left:6px;">(${escapeHtml(found.faction)})</span>
+      <div class="class-desc">${escapeHtml(found.desc)}</div>
+    </div>
+    <div class="index-tags">${tagsHtml}</div>
+  `;
+}
+
+function setCatFilter(cat, el) {
+  filterCat = cat;
+  document.querySelectorAll("[data-cat]").forEach(c => c.classList.remove("active"));
+  if (el) el.classList.add("active");
+  renderTraits();
+}
+
+function setCatFilterByName(cat) {
+  const el = document.querySelector(`[data-cat="${cat}"]`);
+  setCatFilter(cat, el);
+  document.getElementById("factionsGrid").scrollIntoView({ behavior: "smooth" });
+}
+
+function setTagFilter(tag, el) {
+  filterTag = tag;
+  document.querySelectorAll("[data-tag]").forEach(c => c.classList.remove("active"));
+  if (el) el.classList.add("active");
+  renderTraits();
+}
+
+function matchGenreTag(trait, tag) {
+  if (tag === "ALL") return true;
+  const plain = (trait.name + " " + trait.effect + " " + JSON.stringify(trait.keywords || {})).replace(/<[^>]*>/g, "");
+  switch (tag) {
+    case "バフ": return /増加|上昇|軽減|獲得|強化|スタック/.test(plain);
+    case "高火力": return /100%|130%|150%|175%|200%|225%|250%|300%|350%|クリティカル|即死/.test(plain);
+    case "追撃": return /追加|衝撃波|解き放|降り注|跳弾|残像|爆発|呼び/.test(plain);
+    case "パリィ": return /パリィ|ガード|ブロック|反撃|ディフレクト/.test(plain);
+    case "回避": return /回避|クイックステップ|ブリンク/.test(plain);
+    case "物理": return /物理|チャージ|両手武器|よろめ|体勢/.test(plain);
+    case "呪文": return /呪文|ルーン|集中力|魔法/.test(plain);
+    case "状態異常": return /燃焼|凍結|破砕|ショック|感電|感染|疫病|出血|炎熱|氷|雷|衰弱|脆弱|エンチャント/.test(plain);
+    case "生存": return /回復|体力|HP|バリア|吸血|癒し/.test(plain);
+    default: return true;
+  }
+}
+
+function renderTraits() {
+  const list = document.getElementById("traitsList");
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+  let pool = [];
+  if (allClassesMode) {
+    Object.values(classDataMap).forEach(arr => pool.push(...arr));
+  } else {
+    pool = classDataMap[selectedClass] || [];
+  }
+
+  const filtered = pool.filter(t => {
+    if (filterCat !== "ALL" && t.category !== filterCat) return false;
+    if (!matchGenreTag(t, filterTag)) return false;
+    if (q) {
+      const hay = (t.name + " " + t.class_name + " " + t.effect + " " + JSON.stringify(t.keywords || {})).replace(/<[^>]*>/g, "").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const currentSlots = Object.values(builds[activeBuildIdx].slots).filter(Boolean);
+  list.innerHTML = "";
+
+  filtered.forEach(t => {
+    const isEquipped = currentSlots.some(eq => eq.name === t.name && eq.class_name === t.class_name);
+    const isInspected = inspectedTrait && inspectedTrait.name === t.name && inspectedTrait.class_name === t.class_name;
+    const catCls = t.category === "攻撃" ? "tc-atk" : t.category === "防御" ? "tc-def" : t.category === "ユーティリティ" ? "tc-uti" : "tc-asc";
+    const badgeCls = t.category === "攻撃" ? "badge-atk" : t.category === "防御" ? "badge-def" : t.category === "ユーティリティ" ? "badge-uti" : "badge-asc";
+
+    const card = document.createElement("div");
+    card.className = `trait-card ${catCls}` + (isEquipped ? " equipped" : "") + (isInspected ? " inspected" : "");
+    card.innerHTML = `
+      <div class="tc-top">
+        <span class="${badgeCls}">${escapeHtml(t.category)} / Tier ${t.tier}</span>
+        <span style="color:var(--text-muted);">${allClassesMode ? escapeHtml(t.class_name) : (t.cost ? t.cost + " G" : "")}</span>
+      </div>
+      <div class="tc-name">${escapeHtml(t.name)} ${isEquipped ? "✓" : ""}</div>
+      <div class="tc-effect">${t.effect}</div>
+      <div class="tc-actions">
+        <button class="btn ${isEquipped ? "btn-danger" : "btn-primary"}" style="padding:4px 10px;font-size:0.75rem;" onclick="event.stopPropagation(); equipTraitById('${escapeHtml(t.class_name)}', '${escapeHtml(t.name)}')">
+          ${isEquipped ? "装備解除" : "装備する"}
+        </button>
+        <button class="btn" style="padding:4px 10px;font-size:0.75rem;" onclick="event.stopPropagation(); inspectTraitById('${escapeHtml(t.class_name)}', '${escapeHtml(t.name)}', true)">
+          詳細・枠指定
+        </button>
+      </div>
+    `;
+    card.onclick = () => inspectTrait(t, false);
+    list.appendChild(card);
+  });
+}
+
+function findTrait(cName, tName) {
+  return (classDataMap[cName] || []).find(t => t.name === tName);
+}
+
+function equipTraitById(cName, tName) {
+  const t = findTrait(cName, tName);
+  if (t) equipTraitAuto(t);
+}
+
+function inspectTraitById(cName, tName, scroll) {
+  const t = findTrait(cName, tName);
+  if (t) inspectTrait(t, scroll);
+}
+
+function inspectTrait(trait, scroll) {
+  inspectedTrait = trait;
+  renderTraits();
+  const box = document.getElementById("inspectorBox");
+  const kws = trait.keywords || {};
+  const kwKeys = Object.keys(kws);
+
+  let kwHtml = kwKeys.length > 0
+    ? kwKeys.map(k => `<div class="kw-box"><div class="kw-title">${escapeHtml(k)}</div><div>${kws[k]}</div></div>`).join("")
+    : `<p style="font-size:0.75rem;color:var(--text-muted);">関連キーワード補足なし</p>`;
+
+  const current = builds[activeBuildIdx];
+  const matchingSlots = SLOT_DEFS.filter(s => s.cat === trait.category);
+  const slotBtns = matchingSlots.map(s => {
+    const eq = current.slots[s.key];
+    const isThis = eq && eq.name === trait.name && eq.class_name === trait.class_name;
+    const label = isThis ? `${s.label}から外す` : eq ? `${s.label}を上書き (${eq.name})` : `${s.label}にセット`;
+    return `<button class="btn ${isThis ? "btn-danger" : "btn-primary"}" onclick="${isThis ? `unequipSlot('${s.key}')` : `equipToSpecificSlot('${s.key}', inspectedTrait)`}">${escapeHtml(label)}</button>`;
+  }).join("");
+
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:1.05rem;color:var(--accent-gold);">${escapeHtml(trait.name)}</strong>
+      <span style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(trait.class_name)} / Tier ${trait.tier}</span>
+    </div>
+    <div style="font-size:0.78rem;color:#aaa;">枠種別: ${escapeHtml(trait.category)} ${trait.cost ? `/ コスト: ${trait.cost}` : ""}</div>
+    <div style="font-size:0.86rem;line-height:1.6;padding:6px 0;border-top:1px solid #2a2a34;border-bottom:1px solid #2a2a34;">
+      ${trait.effect}
+    </div>
+    ${kwHtml}
+    <div class="equip-btn-row">${slotBtns}</div>
+  `;
+
+  if (scroll && window.innerWidth <= 1100) {
+    document.getElementById("inspectorPanel").scrollIntoView({ behavior: "smooth" });
+  }
+}
+
+function renderElementalRef() {
+  const box = document.getElementById("elementalRefBox");
+  box.innerHTML = ELEMENTAL_REF.map(it => `
+    <div class="summary-item">
+      <div class="summary-item-title" style="color:var(--accent-gold);">${escapeHtml(it.name)}</div>
+      <div style="color:#ccc;">${expandTags(it.effect)}</div>
+    </div>
+  `).join("");
+}
+
+function exportBuildText() {
+  const b = builds[activeBuildIdx];
+  const compact = {
+    name: b.name,
+    slots: Object.fromEntries(SLOT_DEFS.map(s => [s.key, b.slots[s.key] ? { c: b.slots[s.key].class_name, n: b.slots[s.key].name } : null]))
+  };
+  const str = JSON.stringify(compact);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(str).then(() => alert("ビルドデータをコピーしました！")).catch(() => prompt("コピーしてください:", str));
+  } else {
+    prompt("コピーしてください:", str);
+  }
+}
+
+function importBuildText() {
+  const str = prompt("共有されたビルドテキストを貼り付けてください:");
+  if (!str) return;
+  try {
+    const parsed = JSON.parse(str);
+    const newSlots = { atk1: null, atk2: null, def1: null, def2: null, uti1: null, asc1: null };
+    for (const s of SLOT_DEFS) {
+      const ref = parsed.slots && parsed.slots[s.key];
+      if (ref && classDataMap[ref.c]) {
+        const found = classDataMap[ref.c].find(t => t.name === ref.n);
+        if (found) newSlots[s.key] = found;
+      }
+    }
+    builds.push({ name: parsed.name || "読込ビルド", slots: newSlots });
+    activeBuildIdx = builds.length - 1;
+    saveBuilds();
+    renderBuildTabs();
+    renderSlots();
+    renderTraits();
+  } catch (e) {
+    alert("ビルドデータの形式が正しくありません。");
+  }
+}
+
+function escapeHtml(str) {
+  if (!str) return "";
+  return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+init();
+</script>
+</body>
+</html>
